@@ -35,7 +35,7 @@ export class ReferralsController {
     const earnedKes = Number(earned.rows[0].total || 0);
     const redeemedKes = Number(redeemed.rows[0].total || 0);
     const availableKes = Math.max(0, earnedKes - redeemedKes);
-    const baseUrl = (process.env.AURORA_WEB_URL || 'https://swass-web.onrender.com').replace(/\/$/, '');
+    const baseUrl = (process.env.AURORA_WEB_URL || 'https://auroraereciept.co.ke').replace(/\/$/, '');
     return {
       referralCode: result.rows[0].referral_code,
       referralLink: `${baseUrl}/?ref=${encodeURIComponent(result.rows[0].referral_code)}`,
