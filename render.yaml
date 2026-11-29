@@ -28,12 +28,12 @@ services:
       - key: SWASS_ID_SECRET
         generateValue: true
       - key: CORS_ORIGINS
-        value: https://swass-web.onrender.com,https://auroraskyholdings.co.ke,https://www.auroraskyholdings.co.ke
+        value: https://auroraereciept.co.ke,https://www.auroraereciept.co.ke,https://swass-web.onrender.com,https://auroraskyholdings.co.ke,https://www.auroraskyholdings.co.ke
       # WebAuthn credentials are tied to this website hostname. Change both RP_ID and ORIGIN together if the production frontend hostname changes.
       - key: RP_ID
-        value: swass-web.onrender.com
+        value: auroraereciept.co.ke
       - key: ORIGIN
-        value: https://swass-web.onrender.com
+        value: https://auroraereciept.co.ke
       - key: AURORA_ADMIN_IDENTITIES
         sync: false
       - key: CASHIER_MAX_DISCOUNT_PCT
@@ -65,7 +65,11 @@ services:
       - key: INTASEND_WEBHOOK_CHALLENGE
         sync: false
       - key: PUBLIC_APP_URL
-        value: https://swass-web.onrender.com
+        value: https://auroraereciept.co.ke
+      - key: AURORA_WEB_URL
+        value: https://auroraereciept.co.ke
+      - key: FRONTEND_URL
+        value: https://auroraereciept.co.ke
       # TalkSasa is the active provider for signup and receipt-recovery OTPs.
       - key: TALKSASA_API_TOKEN
         sync: false
