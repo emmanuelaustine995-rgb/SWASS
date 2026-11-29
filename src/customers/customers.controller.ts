@@ -25,7 +25,7 @@ export class CustomersController {
       account = await this.db.pool.query('SELECT id,full_name,referral_code FROM customer_accounts WHERE id=$1',[customerId]);
     }
     const counts = await this.db.pool.query('SELECT COUNT(*)::int AS total FROM customer_referrals WHERE referrer_customer_id=$1',[customerId]);
-    const baseUrl = (process.env.AURORA_WEB_URL || 'https://swass-web.onrender.com').replace(/\/$/,'');
+    const baseUrl = (process.env.AURORA_WEB_URL || 'https://auroraereciept.co.ke').replace(/\/$/,'');
     return {fullName:account.rows[0].full_name,referralCode:account.rows[0].referral_code,referralLink:`${baseUrl}/?customer_ref=${encodeURIComponent(account.rows[0].referral_code)}`,totalReferrals:Number(counts.rows[0]?.total||0)};
   }
 

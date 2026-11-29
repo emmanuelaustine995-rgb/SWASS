@@ -108,7 +108,7 @@ export class ReceiptsService {
     );
     const r=rows[0];
     if(!r) throw new NotFoundException('Receipt not found');
-    const appBase=(process.env.PUBLIC_APP_URL || 'https://swass-web.onrender.com').replace(/\/$/,'');
+    const appBase=(process.env.PUBLIC_APP_URL || 'https://auroraereciept.co.ke').replace(/\/$/,'');
     const pdf=await buildReceiptPdf({
       receiptNo:r.receipt_no,issuedAt:r.issued_at,
       verificationUrl:appBase+'/verify.html?token='+encodeURIComponent(r.qr_token),
@@ -185,8 +185,8 @@ export class ReceiptsService {
       }
       const pdf = await buildReceiptPdf({
         receiptNo: receipt.receiptNo, issuedAt: receipt.issuedAt,
-        verificationUrl: `${(process.env.PUBLIC_APP_URL || 'https://swass-web.onrender.com').replace(/\/$/,'')}/verify.html?token=${encodeURIComponent(receipt.qrToken)}`,
-        recoveryUrl: `${(process.env.PUBLIC_APP_URL || 'https://swass-web.onrender.com').replace(/\/$/,'')}/recover.html`,
+        verificationUrl: `${(process.env.PUBLIC_APP_URL || 'https://auroraereciept.co.ke').replace(/\/$/,'')}/verify.html?token=${encodeURIComponent(receipt.qrToken)}`,
+        recoveryUrl: `${(process.env.PUBLIC_APP_URL || 'https://auroraereciept.co.ke').replace(/\/$/,'')}/recover.html`,
         receiptHeader: receipt.business?.receiptHeader, receiptFooter: receipt.business?.receiptFooter,
         customerEmail: dto.customer?.email,
         businessName: receipt.business?.name || 'AURORA business',
@@ -214,8 +214,8 @@ export class ReceiptsService {
             receiptHeader: receipt.business?.receiptHeader, receiptFooter: receipt.business?.receiptFooter,
             cashierName: receipt.cashier?.name, cashierPhone: receipt.cashier?.phone,
             paymentMethod: dto.paymentMethod, subtotalKes: receipt.subtotalKes, discountKes: receipt.discountKes,
-            verificationUrl: `${(process.env.PUBLIC_APP_URL || 'https://swass-web.onrender.com').replace(/\/$/,'')}/verify.html?token=${encodeURIComponent(receipt.qrToken)}`,
-            recoveryUrl: `${(process.env.PUBLIC_APP_URL || 'https://swass-web.onrender.com').replace(/\/$/,'')}/recover.html`,
+            verificationUrl: `${(process.env.PUBLIC_APP_URL || 'https://auroraereciept.co.ke').replace(/\/$/,'')}/verify.html?token=${encodeURIComponent(receipt.qrToken)}`,
+            recoveryUrl: `${(process.env.PUBLIC_APP_URL || 'https://auroraereciept.co.ke').replace(/\/$/,'')}/recover.html`,
           });
           emailDelivery.sent = true; emailDelivery.message = 'Receipt PDF emailed to the customer.';
         } catch (error) {
