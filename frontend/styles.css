@@ -4379,3 +4379,10 @@ body.workspace-active #shop-home #shop-stock-manager-card > .shop-product-panel-
   padding: 0 !important;
   min-height: 0 !important;
 }
+
+
+/* Supplied Aurora E-Receipt logo sizing on login */
+#login-view .aurora-login-logo{display:block;width:min(100%,300px);height:auto;max-height:none;object-fit:contain;margin:0 auto 5px;border-radius:0}
+.aurora-auth-brand{display:flex;justify-content:center;align-items:center;width:100%}
+.aurora-auth-logo{display:block;width:min(100%,390px);height:auto;max-height:none;object-fit:contain;margin:0 auto}
+@media(max-width:600px){#login-view .aurora-login-logo{width:min(100%,275px)}.aurora-auth-logo{width:min(100%,300px)}}
