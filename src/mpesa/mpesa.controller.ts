@@ -152,9 +152,15 @@ export class MpesaService {
     if (configuredCallbackUrl) {
       try {
         const url = new URL(configuredCallbackUrl);
-        const match = url.pathname.match(/^\/api\/v1\/mpesa\/callback\/([^/]+)\/?$/);
-        if (url.protocol === 'https:' && match) {
-          const legacyToken = decodeURIComponent(match[1]);
+        const pathParts = url.pathname.split('/');
+        const hasExpectedPath = pathParts[1] === 'api'
+          && pathParts[2] === 'v1'
+          && pathParts[3] === 'mpesa'
+          && pathParts[4] === 'callback'
+          && Boolean(pathParts[5])
+          && (pathParts.length === 6 || (pathParts.length === 7 && pathParts[6] === ''));
+        if (url.protocol === 'https:' && hasExpectedPath) {
+          const legacyToken = decodeURIComponent(pathParts[5]);
           if (legacyToken && legacyToken.length <= 256) expectedTokens.add(legacyToken);
         }
       } catch {
