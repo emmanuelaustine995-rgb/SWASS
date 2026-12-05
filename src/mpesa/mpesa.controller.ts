@@ -35,11 +35,15 @@ export class MpesaService {
     }
     const callbackToken = process.env.MPESA_CALLBACK_TOKEN ?? '';
     if (!callbackToken) throw new ServiceUnavailableException('Payment callback security token is not configured');
+    const callbackUrl = cleanEnv(process.env.MPESA_CALLBACK_URL);
+    if (!callbackUrl || !callbackUrl.startsWith('https://') || !callbackUrl.includes('/api/v1/mpesa/callback/')) {
+      throw new ServiceUnavailableException('Tuma payment callback is not configured. Set MPESA_CALLBACK_URL to the public HTTPS TalkSasa API callback URL.');
+    }
     return {
       email,
       apiKey,
       base: 'https://api.tuma.co.ke',
-      callbackUrl: `https://swass-api.onrender.com/api/v1/mpesa/callback/${encodeURIComponent(callbackToken)}`,
+      callbackUrl,
     };
   }
 
