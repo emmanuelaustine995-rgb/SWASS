@@ -758,27 +758,18 @@ body{background:#eef3fb}
     }catch(error){status.textContent='Payment queue unavailable: '+error.message;const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='Could not load unresolved payments.';tr.append(td);rows.append(tr);}
   }
   async function reconcileSubscriptionPayment(payment,button){
-    const receiptNumber=window.prompt('Enter the exact M-Pesa/Tuma receipt reference after verifying the transaction in the provider portal. Customer-submitted code (unverified): '+(payment.claimedReceiptNumber||'none')+'. Do not rely on a screenshot alone.',payment.claimedReceiptNumber||'');
-    if(receiptNumber===null||!receiptNumber.trim())return;
-    const amountText=window.prompt('Confirm the exact amount received in KSh. Expected: '+Number(payment.amountKes),String(payment.amountKes));
-    if(amountText===null)return;
-    const phone=window.prompt('Confirm the payer phone shown in the provider transaction record. Expected: '+payment.phone,payment.phone||'');
-    if(phone===null||!phone.trim())return;
-    const note=window.prompt('Optional administrator note (e.g. verified in Tuma dashboard).','Verified in payment provider records.')||'';
-    const amountKes=Number(amountText);
-    if(!Number.isSafeInteger(amountKes)||amountKes!==Number(payment.amountKes)){alert('The confirmed amount must exactly match the original requested amount. No changes were made.');return;}
-    if(!window.confirm('FINAL CHECK\n\nPayment: '+payment.id+'\nAmount: '+kes(amountKes)+'\nPayer: '+phone+'\nReceipt: '+receiptNumber+'\n\nConfirm you independently verified this exact transaction in Tuma/M-Pesa records and want to activate the customer subscription?'))return;
-    button.disabled=true;button.textContent='Reconciling…';
+    if(!window.confirm('Verify payment of '+kes(payment.amountKes)+' for '+(payment.businessName||payment.subscriberName||'this customer')+'?\n\nBy continuing, you confirm that you have independently checked the payment. The customer subscription will be activated.'))return;
+    button.disabled=true;button.textContent='Verifying…';
     try{
       const res=await fetch(API+'/platform-admin/subscription-payments/'+encodeURIComponent(payment.id)+'/reconcile',{
         method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,Accept:'application/json'},
-        body:JSON.stringify({receiptNumber:receiptNumber.trim(),amountKes,phone:phone.trim(),verifiedExternally:true,note})
+        body:JSON.stringify({amountKes:Number(payment.amountKes),phone:payment.phone||'',verifiedExternally:true,note:'Administrator verified using Verify Payment action'})
       });
       const result=await res.json().catch(()=>({}));
-      if(!res.ok)throw new Error(result.message||'Subscription payment reconciliation failed.');
-      alert(result.message||'Payment reconciled and subscription activated.');
+      if(!res.ok)throw new Error(result.message||'Subscription payment verification failed.');
+      alert(result.message||'Payment verified and subscription activated.');
       await Promise.all([loadSubscriptionPaymentQueue(),loadFinance(),loadShops()]);
-    }catch(error){alert('Not reconciled: '+error.message);button.disabled=false;button.textContent='Verify & reconcile';}
+    }catch(error){alert('Not verified: '+error.message);button.disabled=false;button.textContent='Verify Payment';}
   }
   async function loadFinance(){
     try{
