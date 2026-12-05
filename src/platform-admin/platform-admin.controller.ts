@@ -581,15 +581,16 @@ export class PlatformAdminController {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
       throw new BadRequestException('A valid payment identifier is required.');
     }
+    // The authenticated super-admin's tap is the manual verification decision.
+    // Receipt code and payer re-entry are intentionally not required.
     const receipt = String(body?.receiptNumber || '').trim().toUpperCase();
-    if (!/^[A-Z0-9]{6,24}$/.test(receipt)) throw new BadRequestException('Enter the exact M-Pesa/Tuma transaction receipt reference.');
-    if (body?.verifiedExternally !== true) throw new BadRequestException('Confirm that you verified this payment in the payment provider transaction records.');
+    if (receipt && !/^[A-Z0-9]{6,24}$/.test(receipt)) throw new BadRequestException('Invalid optional M-Pesa/Tuma receipt reference.');
+    if (body?.verifiedExternally !== true) throw new BadRequestException('Administrator verification is required.');
     const amount = Number(body?.amountKes);
     if (!Number.isSafeInteger(amount) || ![100,900].includes(amount)) throw new BadRequestException('Subscription amount must be exactly KSh 100 or KSh 900.');
     const normalizePhone = (value:string) => String(value || '').replace(/\\D/g,'').replace(/^254/,'0');
-    const confirmedPhone = normalizePhone(String(body?.phone || ''));
-    if (!/^0[17]\\d{8}$/.test(confirmedPhone)) throw new BadRequestException('Enter the payer phone number shown in the provider transaction record.');
-    const note = String(body?.note || '').trim().slice(0,500);
+    const confirmedPhone = normalizePhone(String(body?.phone || '')); 
+    const note = String(body?.note || 'Administrator manually verified payment').trim().slice(0,500);
 
     await this.db.ensureFreelancerSubscriptionSchema();
     const reconciled = await this.db.tx(async c => {
@@ -607,12 +608,14 @@ export class PlatformAdminController {
       if (p.status === 'success') throw new BadRequestException('This payment is already marked successful. Refresh the customer subscription before taking another action.');
       if (!['pending','failed'].includes(p.status)) throw new BadRequestException('Only pending or failed subscription payments can be reconciled.');
       if (Number(p.amount_kes) !== amount) throw new BadRequestException('The confirmed amount does not match the original payment request.');
-      if (normalizePhone(p.phone) !== confirmedPhone) throw new BadRequestException('The confirmed payer phone does not match the original payment request.');
-      const duplicate = await c.query('SELECT id FROM payments WHERE mpesa_receipt_no=$1 AND id<>$2 LIMIT 1', [receipt,id]);
-      if (duplicate.rowCount) throw new BadRequestException('That provider receipt reference is already linked to another payment.');
+      if (confirmedPhone && normalizePhone(p.phone) !== confirmedPhone) throw new BadRequestException('The confirmed payer phone does not match the original payment request.');
+      if (receipt) {
+        const duplicate = await c.query('SELECT id FROM payments WHERE mpesa_receipt_no=$1 AND id<>$2 LIMIT 1', [receipt,id]);
+        if (duplicate.rowCount) throw new BadRequestException('That provider receipt reference is already linked to another payment.');
+      }
 
       const saved = await c.query(
-        `UPDATE payments SET status='success',mpesa_receipt_no=$1
+        `UPDATE payments SET status='success',mpesa_receipt_no=COALESCE(NULLIF($1,''),mpesa_receipt_no)
           WHERE id=$2 AND status IN ('pending','failed')
           RETURNING id,tenant_id,subscriber_user_id,amount_kes,phone,status,mpesa_receipt_no`,
         [receipt,id],
@@ -623,7 +626,7 @@ export class PlatformAdminController {
         `INSERT INTO platform_financial_ledger(tenant_id,payment_id,entry_type,amount_kes,external_reference)
          VALUES($1,$2,'subscription_revenue',$3,$4)
          ON CONFLICT DO NOTHING`,
-        [p.tenant_id,id,p.amount_kes,receipt],
+        [p.tenant_id,id,p.amount_kes,receipt || null],
       );
       await c.query(`UPDATE subscription_payment_receipt_claims SET status='verified' WHERE payment_id=$1`, [id]);
       const plan = Number(p.amount_kes) === 900 ? 'yearly' : 'monthly';
@@ -651,7 +654,7 @@ export class PlatformAdminController {
       return {
         paymentId:id,tenantId:p.tenant_id,subscriberUserId:p.subscriber_user_id || null,
         businessName:p.business_name || null,subscriberName:p.subscriber_name || null,
-        amountKes:Number(p.amount_kes),plan,receiptNumber:receipt,
+        amountKes:Number(p.amount_kes),plan,receiptNumber:receipt || p.mpesa_receipt_no || null,
       };
     });
 
