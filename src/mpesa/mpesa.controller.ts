@@ -392,9 +392,9 @@ export class MpesaController {
             if (['failed','cancelled','canceled'].includes(status)) await c.query(`UPDATE second_hand_special_receipt_recoveries SET status='failed' WHERE id=$1 AND status='pending'`, [sp.id]);
             return;
           }
-          const specialReceipt = typeof event?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
+          const specialReceipt = typeof event?.mpesa_receipt_number === 'string' ? event.mpesa_receipt_number.trim() : '';
           const specialAmount = Number(event?.amount);
-          const specialPhone = typeof event?.phone === 'string' ? body.phone.replace(/^\\+/, '') : '';
+          const specialPhone = typeof event?.phone === 'string' ? event.phone.replace(/^\\+/, '') : '';
           if (!specialReceipt || !Number.isSafeInteger(specialAmount) || specialAmount !== 50) return;
           if (specialPhone && specialPhone !== sp.phone) return;
           await c.query(`UPDATE second_hand_special_receipt_recoveries SET status='success',mpesa_receipt_no=$1,paid_at=now() WHERE id=$2 AND status='pending'`, [specialReceipt, sp.id]);
@@ -408,9 +408,9 @@ export class MpesaController {
             if (['failed','cancelled','canceled'].includes(status)) await c.query(`UPDATE receipt_recovery_payments SET status='failed' WHERE id=$1 AND status='pending'`, [rp.id]);
             return;
           }
-          const recoveryReceipt = typeof event?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
+          const recoveryReceipt = typeof event?.mpesa_receipt_number === 'string' ? event.mpesa_receipt_number.trim() : '';
           const recoveryAmount = Number(event?.amount);
-          const recoveryPhone = typeof event?.phone === 'string' ? body.phone.replace(/^\+/, '') : '';
+          const recoveryPhone = typeof event?.phone === 'string' ? event.phone.replace(/^\+/, '') : '';
           if (!recoveryReceipt || !Number.isSafeInteger(recoveryAmount) || recoveryAmount !== Number(rp.amount_kes)) return;
           if (recoveryPhone && recoveryPhone !== rp.phone) return;
           await c.query(`UPDATE receipt_recovery_payments SET status='success',mpesa_receipt_no=$1,paid_at=now() WHERE id=$2 AND status='pending'`, [recoveryReceipt, rp.id]);
@@ -428,9 +428,9 @@ export class MpesaController {
           if (['failed','cancelled','canceled'].includes(status)) await c.query(`UPDATE payments SET status='failed' WHERE id=$1 AND status='pending'`, [p.id]);
           return;
         }
-        const receipt = typeof event?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
+        const receipt = typeof event?.mpesa_receipt_number === 'string' ? event.mpesa_receipt_number.trim() : '';
         const amount = Number(event?.amount);
-        const callbackPhoneRaw = typeof event?.phone === 'string' ? body.phone : '';
+        const callbackPhoneRaw = typeof event?.phone === 'string' ? event.phone : '';
         const canonicalPhone = (value: string) => {
           let digits = value.replace(/\D/g, '');
           if (digits.startsWith('0') && digits.length === 10) digits = '254' + digits.slice(1);
