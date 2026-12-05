@@ -4386,3 +4386,11 @@ body.workspace-active #shop-home #shop-stock-manager-card > .shop-product-panel-
 .aurora-auth-brand{display:flex;justify-content:center;align-items:center;width:100%}
 .aurora-auth-logo{display:block;width:min(100%,390px);height:auto;max-height:none;object-fit:contain;margin:0 auto}
 @media(max-width:600px){#login-view .aurora-login-logo{width:min(100%,275px)}.aurora-auth-logo{width:min(100%,300px)}}
+
+
+/* Celebratory confirmation shown only after the payment is verified. */
+.subscription-payment-success:not(.hidden){animation:auroraPaymentPop .48s cubic-bezier(.2,.85,.25,1) both}
+.subscription-payment-success:not(.hidden) .subscription-success-mark{animation:auroraConfettiBounce .7s ease-out both}
+@keyframes auroraPaymentPop{0%{opacity:0;transform:translateY(14px) scale(.94)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes auroraConfettiBounce{0%{transform:scale(.45) rotate(-18deg)}65%{transform:scale(1.16) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+@media(prefers-reduced-motion:reduce){.subscription-payment-success:not(.hidden),.subscription-payment-success:not(.hidden) .subscription-success-mark{animation:none}}
