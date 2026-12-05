@@ -490,9 +490,15 @@ export class MpesaController {
       });
       throw new ServiceUnavailableException('Payment callback could not be processed. Check TalkSasa backend logs and retry reconciliation.');
     }
-    if (subscriptionInvoice) {
+    // TypeScript cannot track assignments made inside the transaction callback,
+    // so capture the populated value with an explicit post-transaction type.
+    const completedSubscriptionInvoice = subscriptionInvoice as {
+      paymentId: string; tenantId: string; subscriberUserId: string | null;
+      receipt: string; payerPhone: string; amountKes: number;
+    } | null;
+    if (completedSubscriptionInvoice) {
       try {
-        const inv = subscriptionInvoice;
+        const inv = completedSubscriptionInvoice;
         const contact = await this.db.pool.query(
           `SELECT COALESCE(NULLIF(u.full_name,''), NULLIF(t.name,''), 'AURORA account owner') AS owner_name,
                   COALESCE(NULLIF(u.email,''), NULLIF(t.email,'')) AS owner_email,
@@ -528,7 +534,7 @@ export class MpesaController {
         if (!jobs.length) console.warn('[AURORA][PAYMENT] Owner email and WhatsApp are missing', { paymentId: inv.paymentId });
       } catch (error) {
         console.error('[AURORA][PAYMENT] Invoice notification failed; confirmed payment remains successful', {
-          paymentId: subscriptionInvoice.paymentId,
+          paymentId: completedSubscriptionInvoice.paymentId,
           message: error instanceof Error ? error.message : 'Unknown notification error',
         });
       }
