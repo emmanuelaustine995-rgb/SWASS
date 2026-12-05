@@ -1299,3 +1299,65 @@ html body:not(.workspace-active) #owner-register-entry #show-register {
     margin:0 auto!important;
   }
 }
+
+
+/* AURORA production repair: the animated login card was clipping its own
+   Create Account link even though the page itself was scrollable. Keep the
+   curved artwork clipped by its own clip-path, but let the card content flow. */
+@media (max-width:700px) {
+  html body:not(.workspace-active):not(.platform-admin-login) #login-view .auth-animated-container {
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:visible!important;
+    contain:none!important;
+  }
+  html body:not(.workspace-active):not(.platform-admin-login) #login-view .auth-animated-container > .curved-shape,
+  html body:not(.workspace-active):not(.platform-admin-login) #login-view .auth-animated-container > .curved-shape2 {
+    pointer-events:none!important;
+    overflow:visible!important;
+  }
+  html body:not(.workspace-active):not(.platform-admin-login) #login-view .login-links,
+  html body:not(.workspace-active):not(.platform-admin-login) #login-view #owner-register-entry {
+    position:relative!important;
+    z-index:5!important;
+    display:block!important;
+    visibility:visible!important;
+    opacity:1!important;
+  }
+  html body:not(.workspace-active):not(.platform-admin-login) #login-view #show-register {
+    position:relative!important;
+    z-index:6!important;
+    min-height:48px!important;
+    pointer-events:auto!important;
+  }
+}
+
+/* A verified payment remains on this screen until the customer chooses Back. */
+#subscription-payment-success:not(.hidden) {
+  display:block!important;
+  margin:16px 0!important;
+  padding:22px 18px!important;
+  border:1px solid #9bd8ad!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,#ecfff1,#d9f7e2)!important;
+  color:#14532d!important;
+  box-shadow:0 10px 28px rgba(22,101,52,.12)!important;
+}
+#subscription-payment-success .subscription-success-mark {
+  display:grid!important;
+  place-items:center!important;
+  width:58px!important;
+  height:58px!important;
+  margin:0 auto 12px!important;
+  border-radius:50%!important;
+  background:#16803d!important;
+  color:#fff!important;
+  font-size:34px!important;
+  font-weight:900!important;
+}
+#subscription-payment-success h2,
+#subscription-payment-success p {
+  color:#14532d!important;
+  text-align:center!important;
+}
