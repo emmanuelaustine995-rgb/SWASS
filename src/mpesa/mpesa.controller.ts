@@ -134,13 +134,40 @@ export class MpesaService {
   }
 
   validCallbackToken(candidate: string): boolean {
-    const expected = (process.env.MPESA_CALLBACK_TOKEN ?? '')
-      .replace(/^\uFEFF/, '')
-      .replace(/[\u200B-\u200D\u2060]/g, '')
+    const clean = (value?: string) => (value ?? '')
+      .replace(/^\\uFEFF/, '')
+      .replace(/[\\u200B-\\u200D\\u2060]/g, '')
       .trim()
-      .replace(/^(['"])(.*)\1$/s, '$2');
-    if (!expected || !candidate || candidate.length > 256) return false;
-    return timingSafeEqual(createHash('sha256').update(candidate).digest(), createHash('sha256').update(expected).digest());
+      .replace(/^(['"])(.*)\\1$/s, '$2');
+    if (!candidate || candidate.length > 256) return false;
+
+    // Tuma retains the callback URL supplied when an STK request was created.
+    // Accept the current token and the configured URL token so in-flight
+    // payments created before a token rotation can still be confirmed.
+    const expectedTokens = new Set<string>();
+    const currentToken = clean(process.env.MPESA_CALLBACK_TOKEN);
+    if (currentToken) expectedTokens.add(currentToken);
+
+    const configuredCallbackUrl = clean(process.env.MPESA_CALLBACK_URL);
+    if (configuredCallbackUrl) {
+      try {
+        const url = new URL(configuredCallbackUrl);
+        const match = url.pathname.match(/^\\/api\\/v1\\/mpesa\\/callback\\/([^/]+)\\/?$/);
+        if (url.protocol === 'https:' && match) {
+          const legacyToken = decodeURIComponent(match[1]);
+          if (legacyToken && legacyToken.length <= 256) expectedTokens.add(legacyToken);
+        }
+      } catch {
+        // Ignore malformed callback URLs; current-token verification remains available.
+      }
+    }
+
+    const candidateHash = createHash('sha256').update(candidate).digest();
+    for (const expected of expectedTokens) {
+      const expectedHash = createHash('sha256').update(expected).digest();
+      if (timingSafeEqual(candidateHash, expectedHash)) return true;
+    }
+    return false;
   }
 }
 
