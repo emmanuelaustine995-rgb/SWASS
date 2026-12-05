@@ -135,10 +135,10 @@ export class MpesaService {
 
   validCallbackToken(candidate: string): boolean {
     const clean = (value?: string) => (value ?? '')
-      .replace(/^\\uFEFF/, '')
-      .replace(/[\\u200B-\\u200D\\u2060]/g, '')
+      .replace(/^\uFEFF/, '')
+      .replace(/[\u200B-\u200D\u2060]/g, '')
       .trim()
-      .replace(/^(['"])(.*)\\1$/s, '$2');
+      .replace(/^(['"])(.*)\1$/s, '$2');
     if (!candidate || candidate.length > 256) return false;
 
     // Tuma retains the callback URL supplied when an STK request was created.
@@ -152,7 +152,7 @@ export class MpesaService {
     if (configuredCallbackUrl) {
       try {
         const url = new URL(configuredCallbackUrl);
-        const match = url.pathname.match(/^\\/api\\/v1\\/mpesa\\/callback\\/([^/]+)\\/?$/);
+        const match = url.pathname.match(/^\/api\/v1\/mpesa\/callback\/([^/]+)\/?$/);
         if (url.protocol === 'https:' && match) {
           const legacyToken = decodeURIComponent(match[1]);
           if (legacyToken && legacyToken.length <= 256) expectedTokens.add(legacyToken);
