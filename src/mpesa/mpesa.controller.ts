@@ -33,7 +33,7 @@ export class MpesaService {
       .replace(/^Bearer\s+/i, '')
       .replace(/\s+/g, '');
     if (!email || !apiKey) {
-      throw new ServiceUnavailableException('Tuma Payments is not configured. Add TUMA_BUSINESS_EMAIL and TUMA_API_KEY in Render.');
+      throw new ServiceUnavailableException('Tuma Payments is not configured. Add TUMA_BUSINESS_EMAIL and TUMA_API_KEY in TalkSasa.');
     }
     // Use the exact same normalized secret for both the callback URL and
     // callback verification. Previously the URL preserved a token embedded in
@@ -44,7 +44,7 @@ export class MpesaService {
     if (!callbackToken) throw new ServiceUnavailableException('Payment callback security token is not configured');
     const configuredCallbackUrl = cleanEnv(process.env.MPESA_CALLBACK_URL);
     if (!configuredCallbackUrl || !configuredCallbackUrl.startsWith('https://')) {
-      throw new ServiceUnavailableException('Tuma payment callback is not configured. Set MPESA_CALLBACK_URL to an HTTPS AURORA callback URL.');
+      throw new ServiceUnavailableException('Tuma payment callback is not configured. Set MPESA_CALLBACK_URL to an HTTPS AURORA callback URL in TalkSasa.');
     }
     // Always send Tuma to the TalkSasa-hosted production API and construct
     // the path using the same token that validCallbackToken() verifies.
