@@ -365,13 +365,17 @@ export class MpesaController {
       console.warn('[AURORA][PAYMENT] Callback rejected: invalid callback token');
       throw new HttpException('Invalid payment callback token', HttpStatus.UNAUTHORIZED);
     }
-    const checkoutId = body?.checkout_request_id;
-    const status = String(body?.status ?? '').toLowerCase();
+    // Tuma's documented webhook is top-level. Also unwrap common gateway/proxy envelopes
+    // so a forwarded { data: {...} } or { result: {...} } event is not silently ignored.
+    const event = body?.data && typeof body.data === 'object' ? body.data
+      : body?.result && typeof body.result === 'object' ? body.result : body;
+    const checkoutId = event?.checkout_request_id;
+    const status = String(event?.status ?? '').trim().toLowerCase();
     console.info('[AURORA][PAYMENT] Callback received', {
       checkoutId: typeof checkoutId === 'string' ? checkoutId.slice(0, 48) : 'missing',
-      status: status || 'missing', resultCode: body?.result_code ?? 'missing',
-      amount: body?.amount ?? 'missing',
-      hasReceipt: typeof body?.mpesa_receipt_number === 'string' && !!body.mpesa_receipt_number.trim(),
+      status: status || 'missing', resultCode: event?.result_code ?? 'missing',
+      amount: event?.amount ?? 'missing',
+      hasReceipt: typeof event?.mpesa_receipt_number === 'string' && !!body.mpesa_receipt_number.trim(),
     });
     if (typeof checkoutId !== 'string' || !checkoutId) {
       console.warn('[AURORA][PAYMENT] Callback ignored: checkout_request_id missing');
@@ -384,13 +388,13 @@ export class MpesaController {
         if (special.rowCount) {
           const sp = special.rows[0];
           if (sp.status !== 'pending') return;
-          if (status !== 'completed' || Number(body?.result_code) !== 0) {
+          if (status !== 'completed' || Number(event?.result_code) !== 0) {
             if (['failed','cancelled','canceled'].includes(status)) await c.query(`UPDATE second_hand_special_receipt_recoveries SET status='failed' WHERE id=$1 AND status='pending'`, [sp.id]);
             return;
           }
-          const specialReceipt = typeof body?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
-          const specialAmount = Number(body?.amount);
-          const specialPhone = typeof body?.phone === 'string' ? body.phone.replace(/^\\+/, '') : '';
+          const specialReceipt = typeof event?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
+          const specialAmount = Number(event?.amount);
+          const specialPhone = typeof event?.phone === 'string' ? body.phone.replace(/^\\+/, '') : '';
           if (!specialReceipt || !Number.isSafeInteger(specialAmount) || specialAmount !== 50) return;
           if (specialPhone && specialPhone !== sp.phone) return;
           await c.query(`UPDATE second_hand_special_receipt_recoveries SET status='success',mpesa_receipt_no=$1,paid_at=now() WHERE id=$2 AND status='pending'`, [specialReceipt, sp.id]);
@@ -400,13 +404,13 @@ export class MpesaController {
         if (recovery.rowCount) {
           const rp = recovery.rows[0];
           if (rp.status !== 'pending') return;
-          if (status !== 'completed' || Number(body?.result_code) !== 0) {
+          if (status !== 'completed' || Number(event?.result_code) !== 0) {
             if (['failed','cancelled','canceled'].includes(status)) await c.query(`UPDATE receipt_recovery_payments SET status='failed' WHERE id=$1 AND status='pending'`, [rp.id]);
             return;
           }
-          const recoveryReceipt = typeof body?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
-          const recoveryAmount = Number(body?.amount);
-          const recoveryPhone = typeof body?.phone === 'string' ? body.phone.replace(/^\+/, '') : '';
+          const recoveryReceipt = typeof event?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
+          const recoveryAmount = Number(event?.amount);
+          const recoveryPhone = typeof event?.phone === 'string' ? body.phone.replace(/^\+/, '') : '';
           if (!recoveryReceipt || !Number.isSafeInteger(recoveryAmount) || recoveryAmount !== Number(rp.amount_kes)) return;
           if (recoveryPhone && recoveryPhone !== rp.phone) return;
           await c.query(`UPDATE receipt_recovery_payments SET status='success',mpesa_receipt_no=$1,paid_at=now() WHERE id=$2 AND status='pending'`, [recoveryReceipt, rp.id]);
@@ -420,13 +424,13 @@ export class MpesaController {
         const p = found.rows[0];
         console.info('[AURORA][PAYMENT] Matched payment', { paymentId: String(p.id), purpose: p.purpose, currentStatus: p.status, amountKes: Number(p.amount_kes) });
         if (p.status !== 'pending') return;
-        if (status !== 'completed' || Number(body?.result_code) !== 0) {
+        if (status !== 'completed' || Number(event?.result_code) !== 0) {
           if (['failed','cancelled','canceled'].includes(status)) await c.query(`UPDATE payments SET status='failed' WHERE id=$1 AND status='pending'`, [p.id]);
           return;
         }
-        const receipt = typeof body?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
-        const amount = Number(body?.amount);
-        const callbackPhoneRaw = typeof body?.phone === 'string' ? body.phone : '';
+        const receipt = typeof event?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
+        const amount = Number(event?.amount);
+        const callbackPhoneRaw = typeof event?.phone === 'string' ? body.phone : '';
         const canonicalPhone = (value: string) => {
           let digits = value.replace(/\D/g, '');
           if (digits.startsWith('0') && digits.length === 10) digits = '254' + digits.slice(1);
