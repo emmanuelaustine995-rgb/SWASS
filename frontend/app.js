@@ -1112,8 +1112,17 @@
         const current = await request('/api/v1/mpesa/payments/' + encodeURIComponent(started.paymentId));
         if (current.status === 'success') {
           await loadSubscriptionBalance();
+          // A successful payment row is not enough for a subscription success screen:
+          // confirm that the account summary now contains the active subscription.
+          if (purpose === 'subscription') {
+            const summary = await request('/api/v1/mpesa/account-summary', { cache: 'no-store' });
+            if (!summary.subscription?.active) {
+              message.textContent = 'Payment received. Your subscription is being activated; checking again…';
+              continue;
+            }
+          }
           const plan=$('owner-subscription-plan')?.value||'monthly';const amount=Number(payload.amountKes||0);const count=Math.floor(amount/4);
-          const confirmation=purpose==='subscription'?'Congratulations! You have paid for your '+plan+' subscription.':'Congratulations! You have bought '+count.toLocaleString('en-KE')+' receipt'+(count===1?'':'s')+' for '+money(amount)+'.';
+          const confirmation=purpose==='subscription'?'Congratulations! Your '+plan+' subscription is now active.':'Congratulations! You have bought '+count.toLocaleString('en-KE')+' receipt'+(count===1?'':'s')+' for '+money(amount)+'.';
           $('subscription-payment-success-message').textContent=confirmation+(current.receiptNumber?' M-Pesa receipt: '+current.receiptNumber+'.':'');$('subscription-payment-success')?.classList.remove('hidden');$('owner-mpesa-form')?.classList.add('hidden');
           message.textContent=confirmation;showNotice('Payment confirmed successfully.');return;
         }
