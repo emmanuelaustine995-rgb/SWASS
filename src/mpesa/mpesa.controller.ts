@@ -225,29 +225,66 @@ export class MpesaController {
     }
 
     if (isFreelancerSubscription) await this.db.ensureFreelancerSubscriptionSchema();
-    const inserted = await this.db.pool.query(
-      `INSERT INTO payments (tenant_id, subscriber_user_id, purpose, amount_kes, phone, status)
-       VALUES ($1,$2,$3,$4,$5,'pending') RETURNING id`,
-      [tenantId, isFreelancerSubscription ? req.user.sub : null, purpose, amount, phone],
-    );
-    const paymentId: string = inserted.rows[0].id;
-    if (purpose === 'vendor_fee') await this.db.pool.query(`INSERT INTO vendor_invitation_fees(tenant_id,invitation_id,payment_id,status) VALUES($1,$2,$3,'pending') ON CONFLICT(invitation_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,status='pending',paid_at=NULL`, [tenantId,String(body.invitationId),paymentId]);
-    try {
-      if (purpose === 'subscription' && (process.env.PAYMENT_PROVIDER ?? 'tuma').trim().toLowerCase() === 'intasend') {
-        const invoiceId = await this.intasend.initiate({ phone, amount, paymentId });
-        await this.db.pool.query(`UPDATE payments SET checkout_request_id=$1 WHERE id=$2 AND tenant_id=$3`, [invoiceId, paymentId, tenantId]);
-        return { paymentId, status: 'pending', amountKes: amount, phone, provider: 'intasend', invoiceId, message: 'IntaSend M-Pesa prompt requested. Complete the prompt on your phone; your subscription activates only after IntaSend confirms payment.' };
+    // Serialize identical payment starts in PostgreSQL. A second browser/API request
+    // for the same tenant, purpose, phone and amount must reuse the first active
+    // checkout instead of sending another STK push to the same MSISDN.
+    const lockKey = [tenantId, req.user?.sub || '', purpose, phone, amount].join(':');
+    const result = await this.db.tx(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [lockKey]);
+      const existing = await client.query(
+        `SELECT id, checkout_request_id FROM payments
+          WHERE tenant_id=$1 AND purpose=$2 AND phone=$3 AND amount_kes=$4
+            AND subscriber_user_id IS NOT DISTINCT FROM $5
+            AND status='pending' AND created_at > now() - interval '2 minutes'
+          ORDER BY created_at DESC LIMIT 1`,
+        [tenantId, purpose, phone, amount, isFreelancerSubscription ? req.user.sub : null],
+      );
+      if (existing.rowCount) {
+        const active = existing.rows[0];
+        // The advisory lock means the first request has completed provider
+        // initiation before another identical request can reach this point.
+        if (active.checkout_request_id) {
+          return {
+            paymentId: String(active.id), status: 'pending', amountKes: amount, phone,
+            provider: (purpose === 'subscription' && (process.env.PAYMENT_PROVIDER ?? 'tuma').trim().toLowerCase() === 'intasend') ? 'intasend' : 'tuma',
+            message: 'An STK prompt is already active for this payment. Complete the existing prompt; no duplicate prompt was sent.',
+          };
+        }
       }
-      const checkoutId = await this.mpesa.initiate({ phone, amount, purpose, paymentId });
-      await this.db.pool.query(`UPDATE payments SET checkout_request_id=$1 WHERE id=$2 AND tenant_id=$3`, [checkoutId, paymentId, tenantId]);
-      return { paymentId, status: 'pending', amountKes: amount, phone, provider: 'tuma', message: 'Tuma STK prompt requested. Complete the prompt on your phone; the subscription activates only after Tuma confirms payment.' };
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : '';
-      if (!(error instanceof ServiceUnavailableException && errorMessage.toLowerCase().includes('timed out'))) {
-        await this.db.pool.query(`UPDATE payments SET status='failed' WHERE id=$1 AND status='pending'`, [paymentId]);
+
+      const inserted = await client.query(
+        `INSERT INTO payments (tenant_id, subscriber_user_id, purpose, amount_kes, phone, status)
+         VALUES ($1,$2,$3,$4,$5,'pending') RETURNING id`,
+        [tenantId, isFreelancerSubscription ? req.user.sub : null, purpose, amount, phone],
+      );
+      const paymentId: string = inserted.rows[0].id;
+      if (purpose === 'vendor_fee') {
+        await client.query(
+          `INSERT INTO vendor_invitation_fees(tenant_id,invitation_id,payment_id,status)
+           VALUES($1,$2,$3,'pending')
+           ON CONFLICT(invitation_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,status='pending',paid_at=NULL`,
+          [tenantId, String(body.invitationId), paymentId],
+        );
       }
-      throw error;
-    }
+      try {
+        if (purpose === 'subscription' && (process.env.PAYMENT_PROVIDER ?? 'tuma').trim().toLowerCase() === 'intasend') {
+          const invoiceId = await this.intasend.initiate({ phone, amount, paymentId });
+          await client.query(`UPDATE payments SET checkout_request_id=$1 WHERE id=$2 AND tenant_id=$3`, [invoiceId, paymentId, tenantId]);
+          return { paymentId, status: 'pending', amountKes: amount, phone, provider: 'intasend',
+            invoiceId, message: 'IntaSend M-Pesa prompt requested. Complete the prompt on your phone; your subscription activates only after IntaSend confirms payment.' };
+        }
+        const checkoutId = await this.mpesa.initiate({ phone, amount, purpose, paymentId });
+        await client.query(`UPDATE payments SET checkout_request_id=$1 WHERE id=$2 AND tenant_id=$3`, [checkoutId, paymentId, tenantId]);
+        return { paymentId, status: 'pending', amountKes: amount, phone, provider: 'tuma',
+          message: 'Tuma STK prompt requested. Complete the prompt on your phone; payment activates only after Tuma confirms it.' };
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : '';
+        await client.query(`UPDATE payments SET status='failed' WHERE id=$1 AND status='pending'`, [paymentId]);
+        return { error };
+      }
+    });
+    if ('error' in result) throw result.error;
+    return result;
   }
 
   @Get('payments/:id')
