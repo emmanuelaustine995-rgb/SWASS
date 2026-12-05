@@ -11,7 +11,9 @@
     const controller = new AbortController();
     const timeout = window.setTimeout(()=>controller.abort(),90000);
     try{
-      const res = await fetch(`${API}${path}`, { ...options, signal:options.signal||controller.signal, headers:{'Content-Type':'application/json', ...(state.token?{Authorization:`Bearer ${state.token}`}:{})} });
+      // API routes already include /api/v1; '/api' is the proxy prefix, not an extra path segment.
+      const apiUrl = API === '/api' && path.startsWith('/api/') ? path : `${API}${path}`;
+      const res = await fetch(apiUrl, { ...options, signal:options.signal||controller.signal, headers:{'Content-Type':'application/json', ...(state.token?{Authorization:`Bearer ${state.token}`}:{})} });
       const data = await res.json().catch(()=>({}));
       if(!res.ok) throw new Error(data.message || `Request failed (${res.status})`);
       return data;
