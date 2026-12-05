@@ -241,15 +241,16 @@ export class MpesaController {
       );
       if (existing.rowCount) {
         const active = existing.rows[0];
-        // The advisory lock means the first request has completed provider
-        // initiation before another identical request can reach this point.
-        if (active.checkout_request_id) {
-          return {
-            paymentId: String(active.id), status: 'pending', amountKes: amount, phone,
-            provider: (purpose === 'subscription' && (process.env.PAYMENT_PROVIDER ?? 'tuma').trim().toLowerCase() === 'intasend') ? 'intasend' : 'tuma',
-            message: 'An STK prompt is already active for this payment. Complete the existing prompt; no duplicate prompt was sent.',
-          };
-        }
+        // Even if the provider response timed out before its checkout ID was
+        // saved, do not create another payment or send a second prompt. Keep
+        // this payment pending for callback/admin reconciliation.
+        return {
+          paymentId: String(active.id), status: 'pending', amountKes: amount, phone,
+          provider: (purpose === 'subscription' && (process.env.PAYMENT_PROVIDER ?? 'tuma').trim().toLowerCase() === 'intasend') ? 'intasend' : 'tuma',
+          message: active.checkout_request_id
+            ? 'An STK prompt is already active for this payment. Complete the existing prompt; no duplicate prompt was sent.'
+            : 'A payment request is already being checked. Do not pay again or request another prompt until its status is confirmed.',
+        };
       }
 
       const inserted = await client.query(
