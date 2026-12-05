@@ -1229,3 +1229,73 @@ html body.workspace-active #workspace-nav.bottom-nav > button.nav-item:focus-vis
     height:23px!important;
   }
 }
+
+
+/* AURORA login-page mobile scroll repair — keep all existing branding and layout.
+   The Create Account link sits below the login form, so the document itself must
+   remain scrollable even when the login card is taller than the phone viewport. */
+html:has(body:not(.workspace-active)) {
+  height:auto!important;
+  min-height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+html body:not(.workspace-active) {
+  position:relative!important;
+  inset:auto!important;
+  height:auto!important;
+  min-height:100dvh!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+}
+html body:not(.workspace-active) main.shell {
+  position:relative!important;
+  display:block!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  padding-bottom:max(32px,env(safe-area-inset-bottom))!important;
+}
+html body:not(.workspace-active) #login-view,
+html body:not(.workspace-active) .login-wrap,
+html body:not(.workspace-active) .login-card {
+  position:relative!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  transform:none!important;
+}
+html body:not(.workspace-active) .login-links,
+html body:not(.workspace-active) #owner-register-entry {
+  position:relative!important;
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  margin-bottom:12px!important;
+}
+html body:not(.workspace-active) #owner-register-entry #show-register {
+  display:inline-flex!important;
+  min-height:44px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:8px 14px!important;
+  touch-action:manipulation!important;
+}
+@media(max-width:700px) {
+  html body:not(.workspace-active) main.shell {
+    width:100%!important;
+    margin:0 auto!important;
+    padding:10px 12px max(36px,env(safe-area-inset-bottom))!important;
+  }
+  html body:not(.workspace-active) #login-view .login-card {
+    width:100%!important;
+    max-width:100%!important;
+    margin:0 auto!important;
+  }
+}
