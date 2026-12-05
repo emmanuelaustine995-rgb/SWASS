@@ -7,6 +7,8 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { DbService } from '../db/db.service';
 import { AuthGuard, Roles, RolesGuard } from '../auth/auth';
 import { IntaSendService } from '../intasend/intasend.service';
+import { EmailVerificationService } from '../notifications/email-verification.service';
+import { WhatsAppReceiptService } from '../notifications/whatsapp-receipt.service';
 
 const MONTHLY_KES = 100;
 const YEARLY_KES = 900;
@@ -128,7 +130,8 @@ export class MpesaService {
 
 @Controller('api/v1/mpesa')
 export class MpesaController {
-  constructor(private db: DbService, private mpesa: MpesaService, private intasend: IntaSendService) {}
+  constructor(private db: DbService, private mpesa: MpesaService, private intasend: IntaSendService,
+    private email: EmailVerificationService, private whatsapp: WhatsAppReceiptService) {}
 
   @Get('account-summary')
   @UseGuards(AuthGuard, RolesGuard)
@@ -319,6 +322,7 @@ export class MpesaController {
       console.warn('[AURORA][PAYMENT] Callback ignored: checkout_request_id missing');
       throw new BadRequestException('Payment callback checkout_request_id is required');
     }
+    let subscriptionInvoice: { paymentId: string; tenantId: string; subscriberUserId: string | null; receipt: string; payerPhone: string; amountKes: number } | null = null;
     try {
       await this.db.tx(async (c) => {
         const special = await c.query(`SELECT * FROM second_hand_special_receipt_recoveries WHERE checkout_request_id=$1 FOR UPDATE`, [checkoutId]);
@@ -437,6 +441,11 @@ export class MpesaController {
             `SELECT COUNT(*)::int AS paid_count FROM payments
               WHERE tenant_id=$1 AND purpose='subscription' AND status='success' AND subscriber_user_id IS NULL`, [p.tenant_id],
           );
+          subscriptionInvoice = {
+            paymentId: String(p.id), tenantId: String(p.tenant_id),
+            subscriberUserId: p.subscriber_user_id ? String(p.subscriber_user_id) : null,
+            receipt, payerPhone: callbackPhone || String(p.phone || ''), amountKes: Number(p.amount_kes),
+          };
           if (!p.subscriber_user_id && Number(firstSubscription.rows[0].paid_count) === 1) {
             const referral = await c.query('SELECT referrer_tenant_id FROM tenant_referrals WHERE referred_tenant_id=$1 AND referrer_tenant_id<>$1 FOR UPDATE', [p.tenant_id]);
             if (referral.rowCount) {
@@ -463,6 +472,49 @@ export class MpesaController {
         message: error instanceof Error ? error.message : 'Unknown database error',
       });
       throw new ServiceUnavailableException('Payment callback could not be processed. Check TalkSasa backend logs and retry reconciliation.');
+    }
+    if (subscriptionInvoice) {
+      try {
+        const inv = subscriptionInvoice;
+        const contact = await this.db.pool.query(
+          `SELECT COALESCE(NULLIF(u.full_name,''), NULLIF(t.name,''), 'AURORA account owner') AS owner_name,
+                  COALESCE(NULLIF(u.email,''), NULLIF(t.email,'')) AS owner_email,
+                  COALESCE(NULLIF(t.phone,''), NULLIF(u.phone,'')) AS owner_phone,
+                  COALESCE(NULLIF(t.name,''), 'AURORA business') AS business_name,
+                  COALESCE(fs.ends_at, ss.ends_at) AS subscription_ends_at,
+                  COALESCE(fs.plan, ss.plan) AS subscription_plan
+             FROM tenants t
+             LEFT JOIN users u ON (u.id=$2 OR (u.tenant_id=t.id AND u.role='owner'))
+             LEFT JOIN LATERAL (SELECT ends_at,plan FROM freelancer_subscriptions WHERE user_id=$2 ORDER BY ends_at DESC LIMIT 1) fs ON $2 IS NOT NULL
+             LEFT JOIN LATERAL (SELECT ends_at,plan FROM subscriptions WHERE tenant_id=t.id ORDER BY ends_at DESC LIMIT 1) ss ON true
+            WHERE t.id=$1 ORDER BY CASE WHEN u.id=$2 THEN 0 ELSE 1 END LIMIT 1`,
+          [inv.tenantId, inv.subscriberUserId],
+        );
+        const owner = contact.rows[0];
+        if (!owner) throw new Error('Owner contact record not found');
+        const invoiceNo = `AUR-SUB-${inv.receipt}`;
+        const plan = String(owner.subscription_plan || (inv.amountKes === YEARLY_KES ? 'yearly' : 'monthly'));
+        const paidAt = new Date();
+        const jobs: { channel: string; run: Promise<unknown> }[] = [];
+        if (owner.owner_email) jobs.push({ channel: 'email', run: this.email.sendSubscriptionPaymentInvoice({
+          to: owner.owner_email, ownerName: owner.owner_name, businessName: owner.business_name,
+          invoiceNo, amountKes: inv.amountKes, plan, mpesaCode: inv.receipt, payerPhone: inv.payerPhone,
+          paidAt, subscriptionEndsAt: owner.subscription_ends_at || paidAt,
+        }) });
+        if (owner.owner_phone) jobs.push({ channel: 'whatsapp', run: this.whatsapp.sendText({ to: owner.owner_phone,
+          text: `AURORA E-RECEIPT · PAYMENT CONFIRMED\nStatus: PAID\nInvoice: ${invoiceNo}\nBusiness: ${owner.business_name}\nPlan: ${plan}\nAmount: KSh ${inv.amountKes.toLocaleString('en-KE')}\nM-Pesa code: ${inv.receipt}\nPaid using: ${inv.payerPhone || 'M-Pesa'}\nValid until: ${new Date(owner.subscription_ends_at || paidAt).toLocaleString('en-KE',{timeZone:'Africa/Nairobi'})}\nYour subscription is active. Thank you.` }) });
+        const results = await Promise.allSettled(jobs.map(x => x.run));
+        results.forEach((r, i) => { if (r.status === 'rejected') console.error('[AURORA][PAYMENT] Invoice notification failed', {
+          channel: jobs[i].channel, paymentId: inv.paymentId,
+          message: r.reason instanceof Error ? r.reason.message : 'Delivery failed',
+        }); });
+        if (!jobs.length) console.warn('[AURORA][PAYMENT] Owner email and WhatsApp are missing', { paymentId: inv.paymentId });
+      } catch (error) {
+        console.error('[AURORA][PAYMENT] Invoice notification failed; confirmed payment remains successful', {
+          paymentId: subscriptionInvoice.paymentId,
+          message: error instanceof Error ? error.message : 'Unknown notification error',
+        });
+      }
     }
     return { ResultCode: 0, ResultDesc: 'Accepted' };
   }
