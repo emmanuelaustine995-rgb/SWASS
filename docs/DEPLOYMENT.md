@@ -1,4 +1,16 @@
-# SWASS free preview deployment
+# SWASS deployment notes
+
+## Production hosting: TalkSasa
+
+The official customer-facing production deployment for AURORA E-RECEIPT is TalkSasa. Render services in `render.yaml` are preview/secondary environments only; do not configure the live domain or live payment callbacks to use a Render API. Deploy the same tested repository revision to the TalkSasa web and API services, and keep one canonical production API plus one shared production PostgreSQL database for all customer traffic.
+
+The frontend `frontend/config.js` must point to the TalkSasa API service hostname (not the web service hostname). The API's `CORS_ORIGINS` must include `https://auroraereciept.co.ke` and `https://www.auroraereciept.co.ke`.
+
+For Tuma STK Push, set `MPESA_CALLBACK_URL` on the TalkSasa API to `https://<TALKSASA-API-HOST>/api/v1/mpesa/callback/<MPESA_CALLBACK_TOKEN>`. The token in the URL must exactly match the `MPESA_CALLBACK_TOKEN` secret. Tuma must be configured to call that public HTTPS URL. The callback now reads this environment variable; it no longer sends payment notifications to a hard-coded Render URL. Never put the callback token, Tuma key, database URL, or JWT secrets in GitHub or frontend files.
+
+## Render preview deployment
+
+The Render Blueprint below is for preview/secondary testing only, not the official production domain or payment callback.
 
 This blueprint prepares a **test/preview deployment**, not a production payment or retail system. It creates:
 
