@@ -479,7 +479,7 @@ export class MpesaController {
             [p.tenant_id, p.id, p.amount_kes, receipt],
           );
           const plan = Number(p.amount_kes) === YEARLY_KES ? 'yearly' : 'monthly';
-          const interval = plan === 'yearly' ? '1 year' : '1 month';
+          const interval = plan === 'yearly' ? '365 days' : '30 days';
           if (p.subscriber_user_id) {
             await c.query(
               `INSERT INTO freelancer_subscriptions (user_id,payment_id,plan,price_kes,starts_at,ends_at,status)
