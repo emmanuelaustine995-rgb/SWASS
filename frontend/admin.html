@@ -349,7 +349,7 @@ body{background:#eef3fb}
 <script src="https://unpkg.com/@simplewebauthn/browser@11.0.0/dist/bundle/index.umd.min.js"></script>
 <script>
 (() => {
-  const API='https://swass-api.onrender.com/api/v1';
+  const API='/api/v1';
   const $=id=>document.getElementById(id);
   let token=sessionStorage.getItem('aurora-admin-token')||'';
   const kes=n=>'KSh '+Number(n||0).toLocaleString('en-KE');
@@ -489,7 +489,7 @@ body{background:#eef3fb}
     try{
       // Check connectivity before sending the destructive request. This avoids
       // asking the administrator to retry when the API is simply unreachable.
-      const health=await fetch('https://swass-api.onrender.com/health',{method:'GET',headers:{Accept:'application/json'}});
+      const health=await fetch('/api/health',{method:'GET',headers:{Accept:'application/json'}});
       if(!health.ok)throw new Error('The API health check returned HTTP '+health.status+'. No reset request was sent.');
       button.textContent='RESETTING ACCOUNTS…';
       status.textContent='API is reachable. Sending the confirmed reset request…';
