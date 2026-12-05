@@ -78,6 +78,33 @@ export class EmailVerificationService {
     });
   }
 
+
+  async sendSubscriptionPaymentInvoice(input: {
+    to: string; ownerName: string; businessName: string; invoiceNo: string;
+    amountKes: number; plan: string; mpesaCode: string; payerPhone: string;
+    paidAt: Date | string; subscriptionEndsAt: Date | string;
+  }) {
+    const apiKey = process.env.BREVO_API_KEY?.trim(), from = process.env.BREVO_FROM_EMAIL?.trim();
+    if (!apiKey || !from) throw new Error('Brevo email provider is not configured');
+    const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+    const money = Number(input.amountKes).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const date = new Date(input.paidAt).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' });
+    const expiry = new Date(input.subscriptionEndsAt).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' });
+    const html = `<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;padding:28px;border:1px solid #d8e5df;border-radius:16px;color:#24352d">
+      <div style="text-align:center"><div style="font-size:12px;letter-spacing:3px;color:#66776d">AURORA E-RECEIPT</div><h1 style="color:#18734d;margin-bottom:4px">PAYMENT RECEIPT</h1><div style="display:inline-block;background:#e5f6eb;color:#16713f;padding:8px 18px;border-radius:20px;font-weight:bold">PAID · CONFIRMED</div></div>
+      <hr style="border:0;border-top:1px solid #e2e8e4;margin:22px 0">
+      <p>Dear ${esc(input.ownerName)},</p><p>Your subscription payment for <strong>${esc(input.businessName)}</strong> has been received and your subscription has been activated.</p>
+      <table style="width:100%;border-collapse:collapse"><tr><td style="padding:9px 0;color:#66776d">Invoice number</td><td align="right"><strong>${esc(input.invoiceNo)}</strong></td></tr><tr><td style="padding:9px 0;color:#66776d">Plan</td><td align="right"><strong>${esc(input.plan)}</strong></td></tr><tr><td style="padding:9px 0;color:#66776d">Amount paid</td><td align="right"><strong>KSh ${money}</strong></td></tr><tr><td style="padding:9px 0;color:#66776d">M-Pesa receipt</td><td align="right"><strong>${esc(input.mpesaCode)}</strong></td></tr><tr><td style="padding:9px 0;color:#66776d">Paid using</td><td align="right">${esc(input.payerPhone || 'M-Pesa')}</td></tr><tr><td style="padding:9px 0;color:#66776d">Payment date</td><td align="right">${esc(date)}</td></tr><tr><td style="padding:9px 0;color:#66776d">Subscription valid until</td><td align="right"><strong>${esc(expiry)}</strong></td></tr></table>
+      <p style="margin-top:24px;color:#18734d;font-weight:bold">Thank you for choosing AURORA E-RECEIPT.</p><p style="font-size:12px;color:#718078">This is an electronically generated payment confirmation. Keep it for your records.</p></div>`;
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', signal: AbortSignal.timeout(15000),
+      headers: { 'api-key': apiKey, 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { email: from, name: 'AURORA E-RECEIPT' }, to: [{ email: input.to, name: input.ownerName }],
+        subject: `PAID invoice ${input.invoiceNo} · AURORA subscription`, htmlContent: html }) });
+    const raw = await response.text();
+    if (!response.ok) throw new Error(`Brevo HTTP ${response.status}: ${raw.slice(0, 240)}`);
+    return { sent: true, provider: 'brevo' };
+  }
+
   async sendReceipt(input: {
     to:string; customerName:string; receiptNo:string; totalKes:number; pdf?:Buffer;
     issuedAt:string|Date; businessName:string; storeName:string;
