@@ -273,16 +273,18 @@ export class MpesaController {
       UNIQUE (receipt_number)
     )`);
     const freelancer = req.user?.role === 'freelancer';
+    // The subscription belongs to the signed-in AURORA account, not to the SIM
+    // that funded it. Allow a receipt claim from an alternate payer number while
+    // keeping the lookup strictly scoped to this tenant/freelancer account.
     const found = await this.db.pool.query(
       `SELECT id,amount_kes,phone,status FROM payments
         WHERE tenant_id=$1 AND purpose='subscription'
           AND status IN ('pending','failed')
           AND subscriber_user_id IS NOT DISTINCT FROM $2
-          AND phone=$3
         ORDER BY created_at DESC LIMIT 1`,
-      [tenantId, freelancer ? req.user.sub : null, phone],
+      [tenantId, freelancer ? req.user.sub : null],
     );
-    if (!found.rowCount) throw new BadRequestException('No matching unpaid subscription request was found for this account and phone number. Start a subscription request first, or contact AURORA support if you already paid.');
+    if (!found.rowCount) throw new BadRequestException('No unpaid subscription request was found for this AURORA account. Start a subscription request first, or contact AURORA support if you already paid.');
     try {
       await this.db.pool.query(
         `INSERT INTO subscription_payment_receipt_claims(payment_id,tenant_id,user_id,receipt_number,payer_phone)
@@ -380,10 +382,20 @@ export class MpesaController {
           });
           return;
         }
-        // Tuma may send 07..., 01..., 2547... or +2547... for the same payer.
-        if (callbackPhoneRaw && (!callbackPhone || callbackPhone !== canonicalPhone(String(p.phone)))) return;
+        // The checkout_request_id binds this confirmed transaction to the AURORA
+        // account that initiated it. For subscriptions, the payer may use a
+        // different M-Pesa line from the account's registered/requested number.
+        // Keep strict phone matching for non-subscription transactions.
+        if (callbackPhoneRaw && !callbackPhone) return;
+        if (p.purpose !== 'subscription' && callbackPhoneRaw && callbackPhone !== canonicalPhone(String(p.phone))) return;
 
-        await c.query(`UPDATE payments SET status='success', mpesa_receipt_no=$1 WHERE id=$2 AND status='pending'`, [receipt, p.id]);
+        await c.query(
+          `UPDATE payments
+             SET status='success', mpesa_receipt_no=$1,
+                 phone=CASE WHEN $2<>'' AND purpose='subscription' THEN $2 ELSE phone END
+           WHERE id=$3 AND status='pending'`,
+          [receipt, callbackPhone, p.id],
+        );
         if (p.purpose === 'vendor_fee') {
           await c.query(`UPDATE vendor_invitation_fees SET status='paid',paid_at=now() WHERE payment_id=$1 AND status='pending'`, [p.id]);
           const referral = await c.query('SELECT referrer_tenant_id FROM tenant_referrals WHERE referred_tenant_id=$1 AND referrer_tenant_id<>$1', [p.tenant_id]);
