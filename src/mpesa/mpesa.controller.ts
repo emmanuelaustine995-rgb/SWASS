@@ -375,7 +375,7 @@ export class MpesaController {
       checkoutId: typeof checkoutId === 'string' ? checkoutId.slice(0, 48) : 'missing',
       status: status || 'missing', resultCode: event?.result_code ?? 'missing',
       amount: event?.amount ?? 'missing',
-      hasReceipt: typeof event?.mpesa_receipt_number === 'string' && !!body.mpesa_receipt_number.trim(),
+      hasReceipt: typeof event?.mpesa_receipt_number === 'string' && !!event.mpesa_receipt_number.trim(),
     });
     if (typeof checkoutId !== 'string' || !checkoutId) {
       console.warn('[AURORA][PAYMENT] Callback ignored: checkout_request_id missing');
