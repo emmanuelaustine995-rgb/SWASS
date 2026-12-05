@@ -24,6 +24,8 @@ async function bootstrap() {
   // Always allow the production SWASS frontend. CORS_ORIGINS may add
   // custom domains, but a missing/empty Render variable must not block the app.
   const allowedOrigins = new Set([
+    'https://auroraereciept.co.ke',
+    'https://www.auroraereciept.co.ke',
     'https://swass-web.onrender.com',
     'https://auroraskyholdings.co.ke',
     'https://www.auroraskyholdings.co.ke',
