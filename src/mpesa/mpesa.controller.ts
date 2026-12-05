@@ -134,7 +134,11 @@ export class MpesaService {
   }
 
   validCallbackToken(candidate: string): boolean {
-    const expected = process.env.MPESA_CALLBACK_TOKEN ?? '';
+    const expected = (process.env.MPESA_CALLBACK_TOKEN ?? '')
+      .replace(/^\\uFEFF/, '')
+      .replace(/[\\u200B-\\u200D\\u2060]/g, '')
+      .trim()
+      .replace(/^(['"])(.*)\\1$/s, '$2');
     if (!expected || !candidate || candidate.length > 256) return false;
     return timingSafeEqual(createHash('sha256').update(candidate).digest(), createHash('sha256').update(expected).digest());
   }
