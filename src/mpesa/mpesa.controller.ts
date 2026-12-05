@@ -37,10 +37,27 @@ export class MpesaService {
     }
     const callbackToken = process.env.MPESA_CALLBACK_TOKEN ?? '';
     if (!callbackToken) throw new ServiceUnavailableException('Payment callback security token is not configured');
-    const callbackUrl = cleanEnv(process.env.MPESA_CALLBACK_URL);
-    if (!callbackUrl || !callbackUrl.startsWith('https://') || !callbackUrl.includes('/api/v1/mpesa/callback/')) {
-      throw new ServiceUnavailableException('Tuma payment callback is not configured. Set MPESA_CALLBACK_URL to the public HTTPS TalkSasa API callback URL.');
+    const configuredCallbackUrl = cleanEnv(process.env.MPESA_CALLBACK_URL);
+    if (!configuredCallbackUrl || !configuredCallbackUrl.startsWith('https://') || !configuredCallbackUrl.includes('/api/v1/mpesa/callback/')) {
+      throw new ServiceUnavailableException('Tuma payment callback is not configured. Set MPESA_CALLBACK_URL with the callback path and security token.');
     }
+    // Payments are initiated by the TalkSasa-hosted AURORA app. Do not send
+    // provider callbacks to a stale Render hostname left in an old secret:
+    // that can credit the merchant account while updating a different backend.
+    // Preserve the configured callback path/token, but always route callbacks
+    // through the current public AURORA domain and TalkSasa edge.
+    let callbackPath: string;
+    try {
+      callbackPath = new URL(configuredCallbackUrl).pathname;
+    } catch {
+      throw new ServiceUnavailableException('MPESA_CALLBACK_URL is invalid. Use the AURORA callback path.');
+    }
+    const callbackUrl = `https://auroraereciept.co.ke${callbackPath}`;
+    console.info('[AURORA][PAYMENT] Using TalkSasa callback destination', {
+      host: 'auroraereciept.co.ke',
+      path: '/api/v1/mpesa/callback/[token]',
+      replacedLegacyHost: (() => { try { return new URL(configuredCallbackUrl).hostname !== 'auroraereciept.co.ke'; } catch { return true; } })(),
+    });
     return {
       email,
       apiKey,
