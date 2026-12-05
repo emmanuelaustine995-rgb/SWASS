@@ -303,7 +303,7 @@ export class MpesaController {
   async callback(@Param('token') token: string, @Body() body: any) {
     if (!this.mpesa.validCallbackToken(token)) {
       console.warn('[AURORA][PAYMENT] Callback rejected: invalid callback token');
-      return { ResultCode: 0, ResultDesc: 'Accepted' };
+      throw new HttpException('Invalid payment callback token', HttpStatus.UNAUTHORIZED);
     }
     const checkoutId = body?.checkout_request_id;
     const status = String(body?.status ?? '').toLowerCase();
@@ -315,7 +315,7 @@ export class MpesaController {
     });
     if (typeof checkoutId !== 'string' || !checkoutId) {
       console.warn('[AURORA][PAYMENT] Callback ignored: checkout_request_id missing');
-      return { ResultCode: 0, ResultDesc: 'Accepted' };
+      throw new BadRequestException('Payment callback checkout_request_id is required');
     }
     try {
       await this.db.tx(async (c) => {
@@ -324,7 +324,7 @@ export class MpesaController {
           const sp = special.rows[0];
           if (sp.status !== 'pending') return;
           if (status !== 'completed' || Number(body?.result_code) !== 0) {
-            if (status === 'failed') await c.query(`UPDATE second_hand_special_receipt_recoveries SET status='failed' WHERE id=$1 AND status='pending'`, [sp.id]);
+            if (['failed','cancelled','canceled'].includes(status)) await c.query(`UPDATE second_hand_special_receipt_recoveries SET status='failed' WHERE id=$1 AND status='pending'`, [sp.id]);
             return;
           }
           const specialReceipt = typeof body?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
@@ -340,7 +340,7 @@ export class MpesaController {
           const rp = recovery.rows[0];
           if (rp.status !== 'pending') return;
           if (status !== 'completed' || Number(body?.result_code) !== 0) {
-            if (status === 'failed') await c.query(`UPDATE receipt_recovery_payments SET status='failed' WHERE id=$1 AND status='pending'`, [rp.id]);
+            if (['failed','cancelled','canceled'].includes(status)) await c.query(`UPDATE receipt_recovery_payments SET status='failed' WHERE id=$1 AND status='pending'`, [rp.id]);
             return;
           }
           const recoveryReceipt = typeof body?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
@@ -354,13 +354,13 @@ export class MpesaController {
         const found = await c.query(`SELECT * FROM payments WHERE checkout_request_id=$1 FOR UPDATE`, [checkoutId]);
         if (!found.rowCount) {
           console.warn('[AURORA][PAYMENT] Callback checkout ID not found in payments table', { checkoutId: checkoutId.slice(0, 48) });
-          return;
+          throw new HttpException('Payment reference not found on this production database', HttpStatus.NOT_FOUND);
         }
         const p = found.rows[0];
         console.info('[AURORA][PAYMENT] Matched payment', { paymentId: String(p.id), purpose: p.purpose, currentStatus: p.status, amountKes: Number(p.amount_kes) });
         if (p.status !== 'pending') return;
         if (status !== 'completed' || Number(body?.result_code) !== 0) {
-          if (status === 'failed') await c.query(`UPDATE payments SET status='failed' WHERE id=$1 AND status='pending'`, [p.id]);
+          if (['failed','cancelled','canceled'].includes(status)) await c.query(`UPDATE payments SET status='failed' WHERE id=$1 AND status='pending'`, [p.id]);
           return;
         }
         const receipt = typeof body?.mpesa_receipt_number === 'string' ? body.mpesa_receipt_number.trim() : '';
@@ -447,9 +447,10 @@ export class MpesaController {
         }
       });
     } catch (error) {
-      console.error('[AURORA][PAYMENT] Callback database processing failed; transaction rolled back', {
+      console.error('[AURORA][PAYMENT] Callback processing failed; transaction rolled back', {
         message: error instanceof Error ? error.message : 'Unknown database error',
       });
+      throw new ServiceUnavailableException('Payment callback could not be processed. Check TalkSasa backend logs and retry reconciliation.');
     }
     return { ResultCode: 0, ResultDesc: 'Accepted' };
   }
