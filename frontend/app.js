@@ -61,7 +61,9 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }));
   async function request(path, options = {}) {
     touchSession();
-    const res = await fetch(`${API}${path}`, { ...options, signal: options.signal || AbortSignal.timeout(75000), headers: { 'Content-Type':'application/json', ...(state.token ? { Authorization:`Bearer ${state.token}` } : {}), ...(options.headers || {}) } });
+    // SWASS_API_URL='/api' is the same-origin proxy prefix. API routes already begin with /api/v1, so do not prepend /api a second time.
+    const apiUrl = API === '/api' && path.startsWith('/api/') ? path : `${API}${path}`;
+    const res = await fetch(apiUrl, { ...options, signal: options.signal || AbortSignal.timeout(75000), headers: { 'Content-Type':'application/json', ...(state.token ? { Authorization:`Bearer ${state.token}` } : {}), ...(options.headers || {}) } });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const error = new Error(data.message || `Request failed (${res.status})`);
