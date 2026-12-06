@@ -151,21 +151,17 @@ export class MpesaService {
   }
 
   validCallbackToken(candidate: string): boolean {
-    const clean = (value: string) => value
-      .replace(/^\\uFEFF/, '')
-      .replace(/[\\u200B-\\u200D\\u2060]/g, '')
-      .trim();
-    const expected = clean(process.env.MPESA_CALLBACK_TOKEN ?? '');
+    const expected = (process.env.MPESA_CALLBACK_TOKEN ?? '').trim();
     if (!expected || expected.length < 32 || expected.length > 256 || !candidate || candidate.length > 768) return false;
 
-    // Nest/Express usually decodes route parameters once. Accept the raw
+    // Nest/Express normally decodes route parameters once. Accept the raw
     // value and up to two bounded URL-decoding passes for proxy compatibility.
     const candidates = new Set<string>();
-    let value = clean(candidate);
+    let value = candidate.trim();
     candidates.add(value);
     for (let i = 0; i < 2; i++) {
       try {
-        const decoded = clean(decodeURIComponent(value));
+        const decoded = decodeURIComponent(value).trim();
         if (!decoded || decoded.length > 256 || decoded === value) break;
         candidates.add(decoded);
         value = decoded;
