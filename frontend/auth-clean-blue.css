@@ -1,0 +1,114 @@
+/* AURORA sign-in presentation adapted from the supplied blue login design.
+   This is presentation-only: existing form IDs, role handlers and API logic remain intact. */
+body:not(.workspace-active):not(.platform-admin-login) {
+  min-height:100vh!important;
+  background:linear-gradient(180deg,#d7e6f3 0%,#c5d8ea 100%)!important;
+  color:#172b45!important;
+}
+body:not(.workspace-active):not(.platform-admin-login)::before { display:none!important; content:none!important; }
+body:not(.workspace-active):not(.platform-admin-login) .topbar { display:none!important; }
+body:not(.workspace-active):not(.platform-admin-login) main.shell {
+  width:min(100%,420px)!important; max-width:420px!important;
+  min-height:100vh!important; margin:0 auto!important;
+  padding:16px 0!important; display:flex!important; align-items:flex-start!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) #login-view,
+body:not(.workspace-active):not(.platform-admin-login) .login-wrap {
+  width:100%!important; min-height:0!important; height:auto!important;
+  margin:0!important; padding:0!important; display:block!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) #login-view .login-card {
+  width:100%!important; max-width:420px!important; min-height:0!important;
+  margin:0!important; padding:22px 18px 28px!important;
+  border:0!important; border-radius:24px!important;
+  background:linear-gradient(135deg,#fff 0%,#fde7dd 45%,#d9cfd0 100%)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.12)!important;
+  backdrop-filter:none!important; color:#172b45!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) .curved-shape,
+body:not(.workspace-active):not(.platform-admin-login) .curved-shape2 { display:none!important; }
+body:not(.workspace-active):not(.platform-admin-login) .aurora-brand-lockup {
+  margin:0 0 28px!important; padding:14px!important; text-align:center!important;
+  border-radius:22px!important; background:#eaf4fc!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.12)!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) .aurora-login-logo {
+  display:block!important; width:100%!important; max-width:100%!important;
+  height:auto!important; max-height:130px!important; object-fit:contain!important;
+  margin:0 auto!important; border-radius:6px!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) .aurora-tagline {
+  margin:8px 0 0!important; color:#1a5fb4!important;
+  font-size:15px!important; font-style:italic!important; font-weight:700!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) #login-form {
+  display:flex!important; flex-direction:column!important; gap:0!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) .login-role-tabs {
+  display:flex!important; flex-wrap:nowrap!important; gap:6px!important;
+  margin:0 0 22px!important; width:100%!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) .login-role-tab {
+  flex:1 1 0!important; min-width:0!important; min-height:46px!important;
+  padding:10px 3px!important; border:1px solid #cfdcea!important;
+  border-radius:12px!important; background:#eef5fc!important;
+  color:#12468f!important; font-size:clamp(10px,2.8vw,13px)!important;
+  line-height:1.2!important; font-weight:700!important; white-space:normal!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) .login-role-tab.active {
+  background:#dff0fb!important; color:#12468f!important;
+  box-shadow:0 0 0 2px #bfe0f5 inset!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) #login-form label {
+  display:block!important; margin:10px 0 6px!important;
+  color:#526b89!important; font-size:14px!important; font-weight:500!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) #login-form label input {
+  display:block!important; width:100%!important; min-height:56px!important;
+  margin-top:6px!important; padding:14px 16px!important;
+  border:1px solid #cfdcea!important; border-radius:12px!important;
+  background:#e8eefb!important; color:#000!important;
+  font-size:18px!important; font-weight:700!important; outline:none!important;
+  box-shadow:none!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) #login-form label input:focus {
+  border-color:#0b7bbd!important; box-shadow:0 0 0 2px rgba(11,123,189,.12)!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) #login-form .login-submit-compact {
+  width:100%!important; min-height:56px!important; margin-top:18px!important;
+  padding:16px!important; border:0!important; border-radius:12px!important;
+  background:linear-gradient(90deg,#0a78c0,#12a8c6)!important;
+  color:#fff!important; font-size:18px!important; font-weight:700!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) .login-links {
+  display:flex!important; flex-direction:column!important; align-items:stretch!important;
+  gap:0!important; margin-top:0!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) .login-forgot-wrap {
+  display:block!important; margin:26px 0 0!important; text-align:center!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) #show-password-reset,
+body:not(.workspace-active):not(.platform-admin-login) #show-register {
+  display:inline-block!important; padding:0!important; border:0!important;
+  background:transparent!important; font-size:19px!important; font-weight:700!important;
+  text-decoration:none!important; cursor:pointer!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) #show-password-reset { color:#e0211f!important; }
+body:not(.workspace-active):not(.platform-admin-login) #owner-register-entry {
+  display:block!important; margin:22px 0 0!important; text-align:center!important;
+}
+body:not(.workspace-active):not(.platform-admin-login) #show-register { color:#0b5fd0!important; }
+body:not(.workspace-active):not(.platform-admin-login) #show-register:hover,
+body:not(.workspace-active):not(.platform-admin-login) #show-password-reset:hover { text-decoration:underline!important; }
+body:not(.workspace-active):not(.platform-admin-login) #login-error { margin-top:8px!important; }
+@media(max-width:460px) {
+  body:not(.workspace-active):not(.platform-admin-login) main.shell {
+    width:100%!important; max-width:420px!important; padding:16px!important;
+  }
+  body:not(.workspace-active):not(.platform-admin-login) #login-view .login-card {
+    padding:22px 18px 28px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body:not(.workspace-active):not(.platform-admin-login) * { animation:none!important; transition:none!important; }
+}
