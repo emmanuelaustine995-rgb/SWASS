@@ -139,14 +139,33 @@ export class MpesaService {
       .replace(/[\u200B-\u200D\u2060]/g, '')
       .trim()
       .replace(/^(['"])(.*)\1$/s, '$2');
-    if (!candidate || candidate.length > 256) return false;
+    if (!candidate || candidate.length > 768) return false;
+
+    // Express/Nest normally decodes route parameters once. Some proxies,
+    // however, preserve or double-encode reserved Base64 path characters.
+    // Compare only bounded, decoded variants; never log or expose the secret.
+    const candidateTokens = new Set<string>();
+    const firstCandidate = clean(candidate);
+    if (firstCandidate) candidateTokens.add(firstCandidate);
+    try {
+      const decoded = clean(decodeURIComponent(firstCandidate));
+      if (decoded && decoded.length <= 256) candidateTokens.add(decoded);
+      try {
+        const doubleDecoded = clean(decodeURIComponent(decoded));
+        if (doubleDecoded && doubleDecoded.length <= 256) candidateTokens.add(doubleDecoded);
+      } catch { /* Not double-encoded; keep the safe first decode. */ }
+    } catch { /* Malformed percent escape; compare the original candidate only. */ }
+    for (const value of [...candidateTokens]) {
+      if (value.length > 256) candidateTokens.delete(value);
+    }
+    if (!candidateTokens.size) return false;
 
     // Tuma retains the callback URL supplied when an STK request was created.
     // Accept the current token and the configured URL token so in-flight
     // payments created before a token rotation can still be confirmed.
     const expectedTokens = new Set<string>();
     const currentToken = clean(process.env.MPESA_CALLBACK_TOKEN);
-    if (currentToken) expectedTokens.add(currentToken);
+    if (currentToken && currentToken.length <= 256) expectedTokens.add(currentToken);
 
     const configuredCallbackUrl = clean(process.env.MPESA_CALLBACK_URL);
     if (configuredCallbackUrl) {
@@ -160,7 +179,7 @@ export class MpesaService {
           && Boolean(pathParts[5])
           && (pathParts.length === 6 || (pathParts.length === 7 && pathParts[6] === ''));
         if (url.protocol === 'https:' && hasExpectedPath) {
-          const legacyToken = decodeURIComponent(pathParts[5]);
+          const legacyToken = clean(decodeURIComponent(pathParts[5]));
           if (legacyToken && legacyToken.length <= 256) expectedTokens.add(legacyToken);
         }
       } catch {
@@ -168,10 +187,12 @@ export class MpesaService {
       }
     }
 
-    const candidateHash = createHash('sha256').update(candidate).digest();
-    for (const expected of expectedTokens) {
-      const expectedHash = createHash('sha256').update(expected).digest();
-      if (timingSafeEqual(candidateHash, expectedHash)) return true;
+    for (const received of candidateTokens) {
+      const candidateHash = createHash('sha256').update(received).digest();
+      for (const expected of expectedTokens) {
+        const expectedHash = createHash('sha256').update(expected).digest();
+        if (timingSafeEqual(candidateHash, expectedHash)) return true;
+      }
     }
     return false;
   }
