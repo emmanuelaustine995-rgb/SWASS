@@ -260,11 +260,13 @@ export class MpesaController {
     }
 
     if (isFreelancerSubscription) await this.db.ensureFreelancerSubscriptionSchema();
-    // Serialize identical payment starts in PostgreSQL. A second browser/API request
-    // for the same tenant, purpose, phone and amount must reuse the first active
-    // checkout instead of sending another STK push to the same MSISDN.
     const lockKey = [tenantId, req.user?.sub || '', purpose, phone, amount].join(':');
-    const result = await this.db.tx(async (client) => {
+
+    // Commit the pending payment BEFORE contacting Tuma. The previous version
+    // held this transaction open across the provider HTTP request. A fast Tuma
+    // callback could then arrive while the payment row was still invisible to
+    // the callback's separate database connection, causing a false 404.
+    const payment = await this.db.tx(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [lockKey]);
       const existing = await client.query(
         `SELECT id, checkout_request_id FROM payments
@@ -276,15 +278,10 @@ export class MpesaController {
       );
       if (existing.rowCount) {
         const active = existing.rows[0];
-        // Even if the provider response timed out before its checkout ID was
-        // saved, do not create another payment or send a second prompt. Keep
-        // this payment pending for callback/admin reconciliation.
         return {
-          paymentId: String(active.id), status: 'pending', amountKes: amount, phone,
-          provider: (purpose === 'subscription' && (process.env.PAYMENT_PROVIDER ?? 'tuma').trim().toLowerCase() === 'intasend') ? 'intasend' : 'tuma',
-          message: active.checkout_request_id
-            ? 'An STK prompt is already active for this payment. Complete the existing prompt; no duplicate prompt was sent.'
-            : 'A payment request is already being checked. Do not pay again or request another prompt until its status is confirmed.',
+          existing: true,
+          paymentId: String(active.id),
+          checkoutRequestId: active.checkout_request_id ? String(active.checkout_request_id) : null,
         };
       }
 
@@ -293,7 +290,7 @@ export class MpesaController {
          VALUES ($1,$2,$3,$4,$5,'pending') RETURNING id`,
         [tenantId, isFreelancerSubscription ? req.user.sub : null, purpose, amount, phone],
       );
-      const paymentId: string = inserted.rows[0].id;
+      const paymentId = String(inserted.rows[0].id);
       if (purpose === 'vendor_fee') {
         await client.query(
           `INSERT INTO vendor_invitation_fees(tenant_id,invitation_id,payment_id,status)
@@ -302,25 +299,49 @@ export class MpesaController {
           [tenantId, String(body.invitationId), paymentId],
         );
       }
-      try {
-        if (purpose === 'subscription' && (process.env.PAYMENT_PROVIDER ?? 'tuma').trim().toLowerCase() === 'intasend') {
-          const invoiceId = await this.intasend.initiate({ phone, amount, paymentId });
-          await client.query(`UPDATE payments SET checkout_request_id=$1 WHERE id=$2 AND tenant_id=$3`, [invoiceId, paymentId, tenantId]);
-          return { paymentId, status: 'pending', amountKes: amount, phone, provider: 'intasend',
-            invoiceId, message: 'IntaSend M-Pesa prompt requested. Complete the prompt on your phone; your subscription activates only after IntaSend confirms payment.' };
-        }
-        const checkoutId = await this.mpesa.initiate({ phone, amount, purpose, paymentId });
-        await client.query(`UPDATE payments SET checkout_request_id=$1 WHERE id=$2 AND tenant_id=$3`, [checkoutId, paymentId, tenantId]);
-        return { paymentId, status: 'pending', amountKes: amount, phone, provider: 'tuma',
-          message: 'Tuma STK prompt requested. Complete the prompt on your phone; payment activates only after Tuma confirms it.' };
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : '';
-        await client.query(`UPDATE payments SET status='failed' WHERE id=$1 AND status='pending'`, [paymentId]);
-        return { error };
-      }
+      return { existing: false, paymentId, checkoutRequestId: null };
     });
-    if ('error' in result) throw result.error;
-    return result;
+
+    if (payment.existing) {
+      return {
+        paymentId: payment.paymentId, status: 'pending', amountKes: amount, phone,
+        provider: (purpose === 'subscription' && (process.env.PAYMENT_PROVIDER ?? 'tuma').trim().toLowerCase() === 'intasend') ? 'intasend' : 'tuma',
+        message: payment.checkoutRequestId
+          ? 'An STK prompt is already active for this payment. Complete the existing prompt; no duplicate prompt was sent.'
+          : 'A payment request is already being checked. Do not pay again or request another prompt until its status is confirmed.',
+      };
+    }
+
+    try {
+      if (purpose === 'subscription' && (process.env.PAYMENT_PROVIDER ?? 'tuma').trim().toLowerCase() === 'intasend') {
+        const invoiceId = await this.intasend.initiate({ phone, amount, paymentId: payment.paymentId });
+        await this.db.pool.query(
+          `UPDATE payments SET checkout_request_id=$1 WHERE id=$2 AND tenant_id=$3 AND status='pending'`,
+          [invoiceId, payment.paymentId, tenantId],
+        );
+        return { paymentId: payment.paymentId, status: 'pending', amountKes: amount, phone, provider: 'intasend',
+          invoiceId, message: 'IntaSend M-Pesa prompt requested. Complete the prompt on your phone; your subscription activates only after IntaSend confirms payment.' };
+      }
+      const checkoutId = await this.mpesa.initiate({ phone, amount, purpose, paymentId: payment.paymentId });
+      await this.db.pool.query(
+        `UPDATE payments SET checkout_request_id=$1 WHERE id=$2 AND tenant_id=$3 AND status='pending'`,
+        [checkoutId, payment.paymentId, tenantId],
+      );
+      console.info('[AURORA][PAYMENT] Tuma checkout linked to committed payment', {
+        paymentId: payment.paymentId, checkoutId: checkoutId.slice(0, 48),
+      });
+      return { paymentId: payment.paymentId, status: 'pending', amountKes: amount, phone, provider: 'tuma',
+        message: 'Tuma STK prompt requested. Complete the prompt on your phone; payment activates only after Tuma confirms it.' };
+    } catch (error) {
+      await this.db.pool.query(
+        `UPDATE payments SET status='failed' WHERE id=$1 AND status='pending'`,
+        [payment.paymentId],
+      ).catch((dbError) => console.error('[AURORA][PAYMENT] Could not mark failed STK request', {
+        paymentId: payment.paymentId,
+        message: dbError instanceof Error ? dbError.message : 'Database update failed',
+      }));
+      throw error;
+    }
   }
 
   @Get('payments/:id')
