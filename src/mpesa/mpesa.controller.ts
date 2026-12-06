@@ -35,23 +35,40 @@ export class MpesaService {
     if (!email || !apiKey) {
       throw new ServiceUnavailableException('Tuma Payments is not configured. Add TUMA_BUSINESS_EMAIL and TUMA_API_KEY in TalkSasa.');
     }
-    // Use the exact same normalized secret for both the callback URL and
-    // callback verification. Previously the URL preserved a token embedded in
-    // MPESA_CALLBACK_URL while verification compared against
-    // MPESA_CALLBACK_TOKEN; if those two values differed, every valid Tuma
-    // callback was rejected with 401 and payments stayed pending.
+    // One source of truth: the callback URL path must contain the exact
+    // same secret AURORA verifies. Preserve the configured path/token, while
+    // routing production callbacks through the TalkSasa custom domain.
     const callbackToken = cleanEnv(process.env.MPESA_CALLBACK_TOKEN);
-    if (!callbackToken) throw new ServiceUnavailableException('Payment callback security token is not configured');
-    const configuredCallbackUrl = cleanEnv(process.env.MPESA_CALLBACK_URL);
-    if (!configuredCallbackUrl || !configuredCallbackUrl.startsWith('https://')) {
-      throw new ServiceUnavailableException('Tuma payment callback is not configured. Set MPESA_CALLBACK_URL to an HTTPS AURORA callback URL in TalkSasa.');
+    if (!callbackToken || callbackToken.length < 32 || callbackToken.length > 256) {
+      throw new ServiceUnavailableException('MPESA_CALLBACK_TOKEN must be a private random secret between 32 and 256 characters.');
     }
-    // Always send Tuma to the TalkSasa-hosted production API and construct
-    // the path using the same token that validCallbackToken() verifies.
-    const callbackUrl = `https://auroraereciept.co.ke/api/v1/mpesa/callback/${encodeURIComponent(callbackToken)}`;
-    console.info('[AURORA][PAYMENT] Using TalkSasa callback destination', {
+    const configuredCallbackUrl = cleanEnv(process.env.MPESA_CALLBACK_URL);
+    if (!configuredCallbackUrl) {
+      throw new ServiceUnavailableException('Set MPESA_CALLBACK_URL in TalkSasa to the full HTTPS AURORA callback URL.');
+    }
+    let configuredUrl: URL;
+    let pathToken = '';
+    try {
+      configuredUrl = new URL(configuredCallbackUrl);
+      const parts = configuredUrl.pathname.split('/');
+      if (parts[1] !== 'api' || parts[2] !== 'v1' || parts[3] !== 'mpesa' || parts[4] !== 'callback' || !parts[5] || parts.length > 7) {
+        throw new Error('Invalid callback path');
+      }
+      pathToken = decodeURIComponent(parts[5]);
+    } catch {
+      throw new ServiceUnavailableException('MPESA_CALLBACK_URL must use /api/v1/mpesa/callback/YOUR_TOKEN.');
+    }
+    if (configuredUrl.protocol !== 'https:' || !pathToken || pathToken !== callbackToken) {
+      throw new ServiceUnavailableException('MPESA_CALLBACK_URL token does not match MPESA_CALLBACK_TOKEN. Set both to the same secret.');
+    }
+    // Tuma's API guide requires an HTTPS callback_url. Use the TalkSasa
+    // production domain even if an old Render hostname remains in the URL.
+    const callbackUrl = `https://auroraereciept.co.ke${configuredUrl.pathname}`;
+    console.info('[AURORA][PAYMENT] Tuma callback configured', {
       host: 'auroraereciept.co.ke',
-      path: '/api/v1/mpesa/callback/[matching-token]',
+      path: '/api/v1/mpesa/callback/[verified-token]',
+      tokenMatches: true,
+      replacedLegacyHost: configuredUrl.hostname !== 'auroraereciept.co.ke',
     });
     return {
       email,
@@ -134,65 +151,34 @@ export class MpesaService {
   }
 
   validCallbackToken(candidate: string): boolean {
-    const clean = (value?: string) => (value ?? '')
-      .replace(/^\uFEFF/, '')
-      .replace(/[\u200B-\u200D\u2060]/g, '')
-      .trim()
-      .replace(/^(['"])(.*)\1$/s, '$2');
-    if (!candidate || candidate.length > 768) return false;
+    const clean = (value: string) => value
+      .replace(/^\\uFEFF/, '')
+      .replace(/[\\u200B-\\u200D\\u2060]/g, '')
+      .trim();
+    const expected = clean(process.env.MPESA_CALLBACK_TOKEN ?? '');
+    if (!expected || expected.length < 32 || expected.length > 256 || !candidate || candidate.length > 768) return false;
 
-    // Express/Nest normally decodes route parameters once. Some proxies,
-    // however, preserve or double-encode reserved Base64 path characters.
-    // Compare only bounded, decoded variants; never log or expose the secret.
-    const candidateTokens = new Set<string>();
-    const firstCandidate = clean(candidate);
-    if (firstCandidate) candidateTokens.add(firstCandidate);
-    try {
-      const decoded = clean(decodeURIComponent(firstCandidate));
-      if (decoded && decoded.length <= 256) candidateTokens.add(decoded);
+    // Nest/Express usually decodes route parameters once. Accept the raw
+    // value and up to two bounded URL-decoding passes for proxy compatibility.
+    const candidates = new Set<string>();
+    let value = clean(candidate);
+    candidates.add(value);
+    for (let i = 0; i < 2; i++) {
       try {
-        const doubleDecoded = clean(decodeURIComponent(decoded));
-        if (doubleDecoded && doubleDecoded.length <= 256) candidateTokens.add(doubleDecoded);
-      } catch { /* Not double-encoded; keep the safe first decode. */ }
-    } catch { /* Malformed percent escape; compare the original candidate only. */ }
-    for (const value of [...candidateTokens]) {
-      if (value.length > 256) candidateTokens.delete(value);
-    }
-    if (!candidateTokens.size) return false;
-
-    // Tuma retains the callback URL supplied when an STK request was created.
-    // Accept the current token and the configured URL token so in-flight
-    // payments created before a token rotation can still be confirmed.
-    const expectedTokens = new Set<string>();
-    const currentToken = clean(process.env.MPESA_CALLBACK_TOKEN);
-    if (currentToken && currentToken.length <= 256) expectedTokens.add(currentToken);
-
-    const configuredCallbackUrl = clean(process.env.MPESA_CALLBACK_URL);
-    if (configuredCallbackUrl) {
-      try {
-        const url = new URL(configuredCallbackUrl);
-        const pathParts = url.pathname.split('/');
-        const hasExpectedPath = pathParts[1] === 'api'
-          && pathParts[2] === 'v1'
-          && pathParts[3] === 'mpesa'
-          && pathParts[4] === 'callback'
-          && Boolean(pathParts[5])
-          && (pathParts.length === 6 || (pathParts.length === 7 && pathParts[6] === ''));
-        if (url.protocol === 'https:' && hasExpectedPath) {
-          const legacyToken = clean(decodeURIComponent(pathParts[5]));
-          if (legacyToken && legacyToken.length <= 256) expectedTokens.add(legacyToken);
-        }
+        const decoded = clean(decodeURIComponent(value));
+        if (!decoded || decoded.length > 256 || decoded === value) break;
+        candidates.add(decoded);
+        value = decoded;
       } catch {
-        // Ignore malformed callback URLs; current-token verification remains available.
+        break;
       }
     }
 
-    for (const received of candidateTokens) {
-      const candidateHash = createHash('sha256').update(received).digest();
-      for (const expected of expectedTokens) {
-        const expectedHash = createHash('sha256').update(expected).digest();
-        if (timingSafeEqual(candidateHash, expectedHash)) return true;
-      }
+    const expectedHash = createHash('sha256').update(expected).digest();
+    for (const received of candidates) {
+      if (!received || received.length > 256) continue;
+      const receivedHash = createHash('sha256').update(received).digest();
+      if (timingSafeEqual(receivedHash, expectedHash)) return true;
     }
     return false;
   }
