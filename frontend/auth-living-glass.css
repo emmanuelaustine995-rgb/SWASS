@@ -64,3 +64,8 @@ body.aurora-motion-off .login-card{animation:none!important}
  .aurora-living-scene svg{transition:none!important}
  .login-submit-compact{transition:none!important}
 }
+
+/* Keep the application's visibility state authoritative over layout rules. */
+body:not(.workspace-active) #login-view.hidden,
+body:not(.workspace-active) .login-wrap.hidden,
+body:not(.workspace-active) #login-form.hidden{display:none!important}
