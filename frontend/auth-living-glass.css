@@ -62,3 +62,13 @@ body:not(.workspace-active) .hidden{display:none!important}
  body:not(.workspace-active) #login-view .login-card{padding:24px 17px 21px!important}
 }
 @media(prefers-reduced-motion:reduce){body:not(.workspace-active) *{animation:none!important;transition:none!important}}
+
+/* Final reference details: AURORA eRECEIPT wordmark and phone-first sign-in field. */
+body:not(.workspace-active) .aurora-wordmark{font-size:clamp(26px,4.8vw,38px)!important;letter-spacing:.17em!important;text-indent:.17em!important;white-space:nowrap!important}
+body:not(.workspace-active) .aurora-wordmark span{font-weight:500!important;letter-spacing:.19em!important}
+body:not(.workspace-active) .aurora-tagline{letter-spacing:.28em!important}
+body:not(.workspace-active) #login-identity-label{min-height:72px!important;justify-content:center!important;padding:10px 18px 10px 62px!important}
+body:not(.workspace-active) #login-identity-label:before{content:"";position:absolute;left:22px;top:50%;width:21px;height:21px;transform:translateY(-50%);background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23394d70' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4c0 1.1-.9 2-2 2C10 21 3 14 3 5c0-1.1.9-2 2-2Z'/%3E%3C/svg%3E")}
+body:not(.workspace-active) #login-identity-label span{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+body:not(.workspace-active) #login-identity-label input{height:42px!important;font-size:16px!important;font-weight:500!important}
+body:not(.workspace-active) #login-identity-label input::placeholder{color:#8793a9!important;opacity:1!important}
