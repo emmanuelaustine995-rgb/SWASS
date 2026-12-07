@@ -1,64 +1,74 @@
-/* AURORA — clean reconstruction of the supplied liquid-glass login reference.
-   This file replaces the previous login artwork; app.js remains the source of auth behavior. */
-:root{--lg-ink:#243451;--lg-muted:#71809a;--lg-blue:#347cf0}
-body:not(.workspace-active){background:#dce8f6!important;color:var(--lg-ink)}
-body:not(.workspace-active) .topbar{display:none!important}
-body:not(.workspace-active) main.shell{position:relative;isolation:isolate;z-index:1;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:none!important;min-height:100svh!important;margin:0!important;padding:36px 20px!important;overflow:hidden!important;background:
- radial-gradient(ellipse at 13% 17%,rgba(255,255,255,.9) 0,rgba(255,255,255,0) 24%),
- radial-gradient(ellipse at 82% 20%,rgba(255,255,255,.7) 0,rgba(255,255,255,0) 22%),
- linear-gradient(165deg,#b9cde8 0%,#e9f0f8 44%,#a8c2e2 100%)!important}
-body:not(.workspace-active) main.shell:before{content:"";position:absolute;z-index:-2;inset:-8%;background:
- radial-gradient(ellipse at 50% 100%,rgba(75,119,174,.42),transparent 44%),
- linear-gradient(180deg,transparent 56%,rgba(255,255,255,.28) 56.2%,transparent 57%),
- linear-gradient(90deg,rgba(255,255,255,.3),transparent 25%,transparent 75%,rgba(255,255,255,.3));
- filter:blur(1px)}
-body:not(.workspace-active) main.shell:after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:
- radial-gradient(ellipse at 8% 70%,rgba(255,255,255,.48),transparent 23%),
- radial-gradient(ellipse at 92% 72%,rgba(255,255,255,.45),transparent 22%)}
-body:not(.workspace-active) #login-view,body:not(.workspace-active) .login-wrap{display:block!important;width:min(100%,470px)!important;max-width:470px!important;min-height:0!important;height:auto!important;margin:0 auto!important;padding:0!important;background:transparent!important}
-body:not(.workspace-active) #login-view .login-card{position:relative!important;isolation:isolate;width:100%!important;max-width:470px!important;min-height:0!important;margin:0!important;padding:34px 38px 30px!important;overflow:hidden!important;border:1px solid rgba(255,255,255,.88)!important;border-radius:30px!important;background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(240,247,255,.49) 48%,rgba(222,236,252,.56))!important;backdrop-filter:blur(30px) saturate(1.3)!important;-webkit-backdrop-filter:blur(30px) saturate(1.3)!important;box-shadow:0 32px 80px rgba(55,85,132,.25),0 8px 22px rgba(70,100,150,.12),inset 0 1px 0 rgba(255,255,255,.95)!important;color:var(--lg-ink)!important}
-body:not(.workspace-active) #login-view .login-card:before{content:"Welcome back";display:block;margin:0 0 20px;text-align:right;color:#64748b;font-size:12px;font-weight:600;letter-spacing:.01em}
-body:not(.workspace-active) #login-view .login-card:after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(120deg,rgba(255,255,255,.22),transparent 32%,transparent 70%,rgba(255,255,255,.18))}
-body:not(.workspace-active) .aurora-brand-lockup{margin:0 0 26px!important;padding:0!important;text-align:center!important;border:0!important;background:transparent!important;box-shadow:none!important}
-body:not(.workspace-active) .aurora-wordmark{color:#263d60;font-size:clamp(30px,5vw,42px);line-height:1;font-weight:800;letter-spacing:.24em;text-indent:.24em}
-body:not(.workspace-active) .aurora-tagline{margin:10px 0 0!important;color:#70819c!important;font-size:8px!important;font-weight:700!important;letter-spacing:.24em!important;text-transform:uppercase!important}
-body:not(.workspace-active) #login-form{display:flex!important;flex-direction:column!important;gap:0!important;margin:0!important}
-body:not(.workspace-active) .login-role-tabs{display:flex!important;gap:4px!important;margin:0 0 20px!important;padding:4px!important;border:1px solid rgba(255,255,255,.7)!important;border-radius:15px!important;background:rgba(255,255,255,.22)!important}
-body:not(.workspace-active) .login-role-tab{flex:1 1 0!important;min-width:0!important;min-height:32px!important;padding:5px 2px!important;border:0!important;border-radius:11px!important;background:transparent!important;color:#63748e!important;font-size:9px!important;font-weight:700!important;white-space:nowrap!important;box-shadow:none!important}
-body:not(.workspace-active) .login-role-tab.active{background:rgba(255,255,255,.84)!important;color:#2868c6!important;box-shadow:0 3px 10px rgba(58,91,140,.12)!important}
-body:not(.workspace-active) #platform-admin-login-heading{margin:0 0 15px;padding:10px;border:1px solid rgba(255,255,255,.65);border-radius:12px;background:rgba(255,255,255,.35);text-align:center}
-body:not(.workspace-active) #platform-admin-login-heading p{margin:0;color:#315e9e;font-size:10px;font-weight:800;letter-spacing:.12em}
-body:not(.workspace-active) #platform-admin-login-heading span{font-size:10px;color:#687a95}
-body:not(.workspace-active) #login-identity-label,body:not(.workspace-active) .aurora-password-field{position:relative!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;min-height:66px!important;margin:0 0 13px!important;padding:10px 16px 7px!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:13px!important;background:rgba(255,255,255,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 5px 15px rgba(68,100,148,.06)!important;color:#64748b!important;font-size:10px!important;font-weight:700!important}
-body:not(.workspace-active) #login-identity-label:focus-within,body:not(.workspace-active) .aurora-password-field:focus-within{border-color:rgba(69,137,237,.7)!important;box-shadow:0 0 0 3px rgba(60,130,230,.12)!important}
-body:not(.workspace-active) #login-identity-label span{margin:0!important;color:#64748b!important;font-size:10px!important}
-body:not(.workspace-active) #login-identity-label input,body:not(.workspace-active) .aurora-password-field input{width:100%!important;min-width:0!important;height:27px!important;padding:0 2px!important;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:#243451!important;font:600 13px system-ui,sans-serif!important}
-body:not(.workspace-active) #login-identity-label input::placeholder,body:not(.workspace-active) .aurora-password-field input::placeholder{color:#9aa8ba!important}
-body:not(.workspace-active) .aurora-password-field{padding-right:48px!important}
-body:not(.workspace-active) .aurora-eye-toggle{position:absolute!important;right:9px!important;bottom:10px!important;width:30px!important;height:30px!important;display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;background:transparent!important}
-body:not(.workspace-active) .aurora-eye-toggle svg{width:16px;height:16px;fill:none;stroke:#667992;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-body:not(.workspace-active) .aurora-eye-toggle .eye-closed{display:none}
-body:not(.workspace-active) .aurora-eye-toggle.is-visible .eye-open{display:none}
-body:not(.workspace-active) .aurora-eye-toggle.is-visible .eye-closed{display:block}
-body:not(.workspace-active) .login-submit-compact{position:relative!important;min-height:52px!important;margin:8px 0 0!important;padding:0 56px 0 22px!important;border:1px solid rgba(255,255,255,.45)!important;border-radius:14px!important;background:linear-gradient(105deg,#4e9cf7,#2865df)!important;color:#fff!important;font-size:12px!important;font-weight:800!important;letter-spacing:.1em!important;box-shadow:0 12px 24px rgba(42,103,210,.28),inset 0 1px 0 rgba(255,255,255,.32)!important}
-body:not(.workspace-active) .login-submit-compact:after{content:"↗";position:absolute;right:7px;top:6px;width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.45);border-radius:50%;background:rgba(255,255,255,.16);font-size:18px}
-body:not(.workspace-active) .login-links{margin:12px 0 0!important;text-align:center!important}
-body:not(.workspace-active) .login-forgot-wrap{margin:0 0 13px!important;text-align:right!important}
-body:not(.workspace-active) .login-forgot-btn,body:not(.workspace-active) #show-register{color:#456b9d!important;font-size:11px!important;font-weight:600!important;text-decoration:none!important}
-body:not(.workspace-active) #owner-register-entry{margin:16px 0 0!important;padding-top:15px!important;border-top:1px solid rgba(255,255,255,.5)!important;color:#657790!important;font-size:11px!important}
-body:not(.workspace-active) .info-content{display:none!important}
-body:not(.workspace-active) #login-error{margin:9px 0 0!important;color:#b42318!important;font-size:11px!important}
-body.workspace-active .aurora-wordmark{display:none}
-body.workspace-active main.shell{background:transparent!important}
-body:not(.workspace-active) .hidden{display:none!important}
-@media(max-width:560px){
- body:not(.workspace-active) main.shell{padding:20px 16px!important}
- body:not(.workspace-active) #login-view .login-card{padding:28px 22px 24px!important;border-radius:25px!important}
- body:not(.workspace-active) .login-role-tabs{gap:2px!important;padding:3px!important}
- body:not(.workspace-active) .login-role-tab{font-size:8px!important;min-height:30px!important}
- body:not(.workspace-active) .aurora-wordmark{font-size:32px}
-}
-@media(max-width:360px){
- body:not(.workspace-active) #login-view .login-card{padding:24px 17px 21px!important}
-}
-@media(prefers-reduced-motion:reduce){body:not(.workspace-active) *{animation:none!important;transition:none!important}}
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{--ink:#1f2b4d;--mx:0;--my:0}
+body:not(.workspace-active){font-family:Manrope,system-ui,sans-serif!important;color:var(--ink)!important;background:#cfdaf3!important}
+body:not(.workspace-active) .topbar,body:not(.workspace-active) .global-back-row{display:none!important}
+body:not(.workspace-active) main.aurora-liquid-shell{position:relative!important;isolation:isolate;display:grid!important;place-items:center!important;min-height:100dvh!important;width:100%!important;max-width:none!important;margin:0!important;padding:90px 20px 84px!important;overflow:hidden!important;background:linear-gradient(180deg,#a9c2e8,#e8eaf7 60%,#d8e2f6)!important}
+.aurora-liquid-shell .scene{position:fixed;inset:0;z-index:-2;overflow:hidden;background:radial-gradient(ellipse at 82% 47%,#fff3e7 0,transparent 28%),linear-gradient(180deg,#9db9e8,#dce5f6 62%,#f5e9ed)}
+.aurora-liquid-shell .liquid-horizon{position:absolute;inset:65% 0 0;background:linear-gradient(180deg,#d4def4,#e6ecfa)}
+.aurora-liquid-shell .liquid-mountains{position:absolute;right:-4%;bottom:25%;width:55%;height:42%;background:#aebbe0;clip-path:polygon(0 100%,15% 53%,27% 65%,48% 22%,62% 54%,78% 5%,100% 45%,100% 100%);filter:drop-shadow(0 12px 18px #fff8)}
+.aurora-liquid-shell .liquid-window{position:absolute;left:-3%;top:0;width:31%;height:82%;background:linear-gradient(90deg,#eef2fb,#d5e0f5 55%,#91a9d5);border-right:8px solid #ffffff88;box-shadow:inset 0 0 45px #fff9}
+.aurora-liquid-shell .scene:after{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 45%,#ffffff47,transparent 70%),linear-gradient(180deg,#ffffff0f,#d6e0f82e)}
+.aurora-liquid-shell .side,.aurora-liquid-shell .foot-note{position:fixed;z-index:1;font-size:10px;font-weight:700;letter-spacing:.42em;text-transform:uppercase;color:#ffffffd1;text-shadow:0 1px 8px #3c5aa059;pointer-events:none}
+.aurora-liquid-shell .side.left{left:7.6vw;top:19%;line-height:2.5}.aurora-liquid-shell .side.right{right:8.8vw;top:11%;line-height:3.1}
+.aurora-liquid-shell .side .dash{display:block;width:26px;height:1px;background:#ffffffbd;margin:8px 0 6px}.aurora-liquid-shell .side small{display:block;font-size:8px;letter-spacing:.32em;line-height:2;opacity:.85}
+.aurora-liquid-shell .foot-note{right:9vw;bottom:22px;font-size:8px;line-height:1.9}
+.aurora-liquid-shell .login-wrap{position:relative;width:min(100%,440px)!important;max-width:440px!important;margin:0!important;padding:0!important;z-index:2}
+.aurora-liquid-shell .login-wrap:before{content:"";position:absolute;z-index:-1;left:0;right:-34px;top:-82px;bottom:-6px;border-radius:52px;background:linear-gradient(160deg,#ffffff52,#ffffff1f);border:1.5px solid #ffffffb3;backdrop-filter:blur(10px);box-shadow:0 30px 80px #506ebe38,inset 0 0 40px #ffffff4d}
+.aurora-liquid-shell .login-card{position:relative!important;z-index:2;width:100%!important;margin:0!important;padding:34px 38px 26px!important;border-radius:44px!important;background:radial-gradient(120% 60% at 20% 0%,#ffffff8c,transparent 60%),linear-gradient(170deg,#ecf1ff,#d6e2fc9e 55%,#e2eafcb3)!important;backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4);border:1.5px solid #ffffffe6!important;box-shadow:0 40px 90px -20px #4664b473,0 10px 30px #5a78c833,inset 0 2px 0 #fff,inset 0 -22px 50px #ffffff59!important;overflow:visible!important;animation:lg-rise .9s both}
+@keyframes lg-rise{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+.aurora-liquid-shell .login-card:after{content:"";position:absolute;left:-10%;right:-10%;bottom:34px;height:80px;border-radius:50%;border-top:1.5px solid #ffffff8c;pointer-events:none}
+.aurora-liquid-shell .top{display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:8.5px;font-weight:600;color:#7f8bab}
+.aurora-liquid-shell .top:after{content:"";width:18px;height:1px;background:#8d99b8}
+.aurora-liquid-shell .aurora-brand-lockup{margin:22px 0 34px!important;text-align:center}
+.aurora-liquid-shell .aurora-wordmark{font-size:clamp(17px,5vw,22px)!important;font-weight:600!important;letter-spacing:.34em!important;padding-left:.34em!important;color:#232f52!important;white-space:nowrap}
+.aurora-liquid-shell .aurora-wordmark span{letter-spacing:.3em!important}
+.aurora-liquid-shell .aurora-tagline{margin-top:16px!important;font-size:7.5px!important;font-weight:800!important;letter-spacing:.42em!important;padding-left:.42em!important;color:#6c7ba3!important;text-transform:uppercase}
+.aurora-liquid-shell #login-form{display:block!important;margin-top:0!important}
+.aurora-liquid-shell .login-role-tabs{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap}
+.aurora-liquid-shell .field{position:relative;display:flex!important;align-items:center;height:52px;border-radius:26px;margin-bottom:14px;background:linear-gradient(180deg,#ffffffc7,#f6f9ff99);border:1.5px solid #fffffff2;box-shadow:0 8px 18px #6e87c824,inset 0 -2px 6px #a0b4e62e;transition:box-shadow .3s,transform .3s}
+.aurora-liquid-shell .field:focus-within{box-shadow:0 0 0 4px #3a8dff33,0 10px 24px #5078d238;transform:translateY(-1px)}
+.aurora-liquid-shell .field svg.ico{position:absolute;left:20px;width:17px;height:17px;stroke:#34426b;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.aurora-liquid-shell .field input{flex:1;width:100%;height:100%;min-width:0;border:0!important;outline:0;background:transparent!important;font:500 13px Manrope,sans-serif!important;color:#26335a!important;padding:0 52px 0 54px!important;box-shadow:none!important}
+.aurora-liquid-shell .field input::placeholder{color:#8e9ab8!important;font-weight:500}
+.aurora-liquid-shell #login-identity-label-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.aurora-liquid-shell .aurora-password-field .aurora-eye-toggle{position:absolute;right:14px;width:34px;height:34px;border:0;background:transparent;display:grid;place-items:center;border-radius:50%;padding:7px}
+.aurora-liquid-shell .aurora-eye-toggle svg{width:17px;height:17px;stroke:#34426b;fill:none;stroke-width:1.7}
+.aurora-liquid-shell .aurora-eye-toggle .eye-closed{display:none}.aurora-liquid-shell .aurora-eye-toggle.on .eye-closed{display:block}.aurora-liquid-shell .aurora-eye-toggle.on .eye-open{display:none}
+.aurora-liquid-shell .row{display:flex;justify-content:space-between;align-items:center;margin:6px 2px 18px;font-size:9.5px;font-weight:700}
+.aurora-liquid-shell .check{display:flex;align-items:center;gap:9px;color:#34426b;cursor:pointer}.aurora-liquid-shell .check input{position:absolute;opacity:0}
+.aurora-liquid-shell .check .box{width:17px;height:17px;border-radius:5px;display:grid;place-items:center;background:#ffffffcc;border:1.5px solid #c3d2f3}
+.aurora-liquid-shell .check .box svg{width:11px;height:11px;stroke:#fff;fill:none;stroke-width:3;opacity:0}
+.aurora-liquid-shell .check input:checked+.box{background:linear-gradient(#59a5ff,#2a73e6);border-color:#2a73e6;box-shadow:0 3px 8px #286ee666}.aurora-liquid-shell .check input:checked+.box svg{opacity:1}
+.aurora-liquid-shell .login-forgot-btn{color:#1f5fd0!important;text-decoration:none!important;font-size:9.5px!important;font-weight:700!important;padding:0!important;background:none!important;border:0!important}
+.aurora-liquid-shell .signin{position:relative;width:100%;height:56px;border:0;border-radius:28px;cursor:pointer;overflow:hidden;font:700 14px Manrope,sans-serif;color:#fff;letter-spacing:.01em;background:linear-gradient(90deg,#6db6ff,#3b8cf2 48%,#1f61d2);box-shadow:0 14px 30px -6px #246ee68c,inset 0 2px 0 #ffffff8c,inset 0 -6px 14px #0f3caa59;padding:0!important}
+.aurora-liquid-shell .signin:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff66,transparent 52%)}
+.aurora-liquid-shell .signin .label{position:relative;z-index:1}.aurora-liquid-shell .signin .go{position:absolute;right:5px;top:5px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#4f95f5,#1c58c6);border:1.5px solid #ffffffa6;box-shadow:inset 0 1px 0 #ffffff80,0 3px 8px #0a329659}
+.aurora-liquid-shell .signin .go svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2}
+.aurora-liquid-shell .or{display:flex;align-items:center;gap:14px;margin:24px 8px 18px;font-size:8.5px;font-weight:600;color:#7f8bab}
+.aurora-liquid-shell .or:before,.aurora-liquid-shell .or:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#8296c875,transparent)}
+.aurora-liquid-shell .social{display:flex;justify-content:center;gap:16px}.aurora-liquid-shell .social button{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#fff,#eef3ffda 60%,#dee8fccc);border:1.5px solid #fffffff2;box-shadow:0 10px 20px #6482c838,inset 0 -4px 8px #a0b4e640}.aurora-liquid-shell .social button:disabled{opacity:1;cursor:not-allowed}
+.aurora-liquid-shell .signup{text-align:center;margin-top:20px;font-size:9px;font-weight:600;color:#34426b}.aurora-liquid-shell .create{color:#1f5fd0!important;font-weight:700;text-decoration:none;background:none;border:0;padding:0;margin-left:4px}
+.aurora-liquid-shell .orb{position:absolute;z-index:3;pointer-events:none;border-radius:50%;border:1.5px solid #ffffffd9;background:radial-gradient(circle at 30% 24%,#ffffffee 0 6%,transparent 14%),radial-gradient(circle at 70% 78%,#beaaff8c,transparent 38%),radial-gradient(circle at 50% 55%,#ffffff24 40%,#b4c8f599 78%,#ffffffee 100%);box-shadow:inset 0 0 16px #ffffffee,inset -8px -10px 20px #9682f059,inset 8px 8px 16px #78beff4d,0 14px 30px #4664b447;animation:lg-float 7s ease-in-out infinite}
+.aurora-liquid-shell .orb:before{content:"";position:absolute;left:12%;right:12%;top:30%;height:36%;background:linear-gradient(170deg,transparent 40%,#788cbe8c 41% 52%,#ffffffd9 53%);clip-path:polygon(0 100%,18% 40%,30% 62%,48% 12%,66% 58%,80% 36%,100% 100%)}
+.aurora-liquid-shell .orb.a{width:104px;height:104px;left:-52px;top:-96px}.aurora-liquid-shell .orb.b{width:72px;height:72px;right:-40px;bottom:58px;animation-delay:-3s}
+@keyframes lg-float{50%{translate:0 -8px}}
+.aurora-liquid-shell .pill{position:fixed;z-index:5;left:18px;bottom:18px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:999px;font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#4d5f8c;background:#ffffff61;backdrop-filter:blur(14px) saturate(1.3);border:1px solid #ffffffb3;box-shadow:0 8px 24px #4664aa2e,inset 0 1px 0 #ffffffe6}
+.aurora-liquid-shell .pill i{width:7px;height:7px;border-radius:50%;background:#3a8dff;box-shadow:0 0 0 3px #3a8dff33,0 0 10px #3a8dff}.aurora-liquid-shell .pill button{font:inherit;letter-spacing:.06em;text-transform:none;font-size:9.5px;color:#4d5f8c;cursor:pointer;border:1px solid #ffffffd9;background:#ffffff99;border-radius:999px;padding:5px 12px}
+@media(max-width:1100px){.aurora-liquid-shell .side,.aurora-liquid-shell .foot-note{display:none}}
+@media(max-width:520px){body:not(.workspace-active) main.aurora-liquid-shell{padding:84px 22px 88px!important}.aurora-liquid-shell .login-wrap{width:100%!important}.aurora-liquid-shell .login-wrap:before{right:-14px;top:-64px;border-radius:44px}.aurora-liquid-shell .login-card{padding:28px 24px 22px!important;border-radius:38px!important}.aurora-liquid-shell .aurora-wordmark{letter-spacing:.24em!important;padding-left:.24em!important}.aurora-liquid-shell .field{height:50px}.aurora-liquid-shell .orb.a{width:84px;height:84px;left:-30px;top:-80px}.aurora-liquid-shell .orb.b{width:56px;height:56px;right:-34px;bottom:44px}.aurora-liquid-shell .pill{left:50%;translate:-50% 0;bottom:14px;white-space:nowrap}}
+@media(max-width:360px){.aurora-liquid-shell .login-card{padding:26px 18px 20px!important}.aurora-liquid-shell .aurora-wordmark{font-size:15px!important;letter-spacing:.2em!important}.aurora-liquid-shell .social button{width:50px;height:50px}}
+@media(prefers-reduced-motion:reduce){.aurora-liquid-shell *{animation:none!important;transition:none!important}}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+
+body[data-motion="off"] .aurora-liquid-shell .orb{animation:none}
+body[data-motion="off"] .aurora-liquid-shell .login-card{transform:none!important}
+.aurora-liquid-shell #login-error{font-size:11px;color:#a33}
+.aurora-liquid-shell #passkey-login-btn{margin:10px auto 0}
+
+.aurora-liquid-shell .ribbon{position:absolute;z-index:1;pointer-events:none;filter:drop-shadow(0 10px 18px #506ebe40)}
+.aurora-liquid-shell .ribbon svg{width:100%;height:100%;overflow:visible}
+.aurora-liquid-shell .ribbon.r1{right:-150px;top:-70px;width:240px;height:620px;animation:lg-sway 9s ease-in-out infinite}
+.aurora-liquid-shell .ribbon.r2{left:-150px;bottom:-130px;width:300px;height:360px;animation:lg-sway 11s ease-in-out infinite reverse}
+@keyframes lg-sway{50%{translate:6px -10px}}
+body[data-motion="off"] .aurora-liquid-shell .ribbon{animation:none}
+@media(max-width:520px){.aurora-liquid-shell .ribbon.r1{right:-70px;top:-50px;width:150px;height:520px}.aurora-liquid-shell .ribbon.r2{left:-80px;bottom:-110px;width:220px;height:280px}}
