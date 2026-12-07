@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="./auth-sunset.css?v=desktop-14cm-pages-nav-recovery-20261124">
   <link rel="stylesheet" href="./workspace-final.css?v=aurora-payment-registration-repair-20261205">
   <link rel="stylesheet" href="./auth-clean-blue.css?v=20261206">
+  <link rel="stylesheet" href="./auth-living-glass.css?v=20261207">
   </head>
 <body>
   <header class="topbar"><a class="brand" href="#" aria-label="AURORA E-RECEIPT PLATFORM"><span>AURORA E-RECEIPT PLATFORM</span></a><div class="topbar-actions"></div></header>
@@ -53,7 +54,34 @@
     </section>
     <div class="account-profile-actions"><button id="account-profile-business-edit" class="btn btn-light hidden" type="button">Edit business details</button></div>
   </section>
-  <main class="shell">
+  <div class="aurora-living-scene" aria-hidden="true">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="auroraSky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#91b1e5"/><stop offset=".5" stop-color="#d9e2f5"/><stop offset="1" stop-color="#f4e8e7"/></linearGradient>
+      <linearGradient id="auroraWater" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d4def4"/><stop offset="1" stop-color="#aebfe2"/></linearGradient>
+      <linearGradient id="auroraSnow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce5f7"/></linearGradient>
+      <filter id="auroraMist"><feGaussianBlur stdDeviation="22"/></filter>
+    </defs>
+    <rect width="1600" height="900" fill="url(#auroraSky)"/>
+    <circle cx="1370" cy="420" r="260" fill="#fff1df" opacity=".7" filter="url(#auroraMist)"/>
+    <path d="M700 610 930 430 1060 500 1190 360 1330 500 1480 350 1600 420V680H700Z" fill="#a4afd7"/>
+    <path d="m1110 600 160-190 110-90 120 120 100 70v210h-490Z" fill="#879acb"/>
+    <path d="m1270 410 110-90 120 120-65-25-45 20-45-30-42 20Z" fill="url(#auroraSnow)"/>
+    <path d="M0 625 1600 620V900H0Z" fill="url(#auroraWater)"/>
+    <g fill="#fff" opacity=".62" filter="url(#auroraMist)"><ellipse cx="1250" cy="635" rx="430" ry="30"/><ellipse cx="900" cy="680" rx="540" ry="24"/></g>
+    <g stroke="#fff" stroke-width="3" opacity=".55"><path d="M1050 700h430M1170 740h360M980 780h420"/></g>
+    <path d="M0 0h340c-20 80-130 130-240 110L0 90Z" fill="#f8f9ff" opacity=".9"/>
+    <path d="M0 130c130 70 270 20 350-80" stroke="#fff" stroke-width="8" fill="none" opacity=".8"/>
+    <rect x="0" y="0" width="105" height="740" fill="#e8edf8" opacity=".65"/>
+    <rect x="110" y="170" width="270" height="500" fill="#8199c8" opacity=".55"/>
+    <path d="m110 540 90-120 90 80 80-100v210H110Z" fill="#607aa9" opacity=".75"/>
+    <g fill="#344e47" opacity=".85"><ellipse cx="20" cy="340" rx="85" ry="55"/><ellipse cx="75" cy="420" rx="95" ry="65"/><ellipse cx="190" cy="530" rx="70" ry="45"/></g>
+    <path d="M0 680h430v220H0Z" fill="#e6ebf7" opacity=".72"/>
+    <path d="M95 590h270v58H95Z" rx="25" fill="#f8f8fc" opacity=".95"/>
+  </svg>
+</div>
+<div class="aurora-living-pill"><span class="aurora-live-dot"></span><span>Living glass</span><button type="button" id="aurora-motion-toggle" aria-pressed="true">Motion on</button></div>
+<main class="shell">
     <section id="login-view" class="login-wrap">
       <div class="login-card auth-animated-container">
           <div class="curved-shape" aria-hidden="true"></div><div class="curved-shape2" aria-hidden="true"></div>
@@ -62,7 +90,7 @@
           <img class="aurora-login-logo" src="./aurora-e-receipt-logo.svg" alt="Aurora E-Receipt">
           <p class="aurora-tagline"><span>Timeless receipts, never lose a receipt.</span></p>
         </div>
-        <form id="login-form" class="form-box Login"><div class="login-role-tabs" role="group" aria-label="Choose account type"><button class="login-role-tab active" type="button" data-login-role="owner" aria-pressed="true">Shop Owner</button><button class="login-role-tab" type="button" data-login-role="staff" aria-pressed="false">Shop Staff</button><button class="login-role-tab" type="button" data-login-role="freelancer" aria-pressed="false">Freelancer</button><button class="login-role-tab" type="button" data-login-role="customer" aria-pressed="false">Customer</button></div><div id="platform-admin-login-heading" class="platform-admin-login-heading hidden"><p>PLATFORM ADMIN CONTROL CENTRE</p><span>Authorised platform administrators only</span></div><select id="login-account-type" class="hidden" aria-hidden="true" tabindex="-1"><option value="owner">Shop Owner</option><option value="staff">Shop Staff</option><option value="freelancer">Freelancer</option><option value="customer">Customer</option><option value="platform_admin">Platform Admin</option></select><label id="login-identity-label"><span id="login-identity-label-text">Phone number</span><input id="login-phone" name="phone" type="tel" autocomplete="username" inputmode="tel" placeholder="07XX XXX XXX" required></label><label>Password<input id="login-password" name="password" type="password" autocomplete="current-password" required></label><button class="btn btn-primary full login-submit-compact" type="submit">LOG IN</button><p id="login-error" class="error" role="alert"></p><button id="passkey-login-btn" class="passkey-login-btn hidden" type="button">Use fingerprint / screen lock</button><p id="passkey-login-message" class="passkey-message" role="status"></p></form><div class="login-links"><p class="login-forgot-wrap"><button id="show-password-reset" class="text-btn login-forgot-btn" type="button">Forgot password?</button></p><p id="owner-register-entry" class="muted small" style="text-align:center"><button id="show-register" type="button" class="text-btn">Create account</button></p></div><p id="platform-admin-return" class="platform-admin-return hidden"><a href="/">Return to ordinary AURORA login</a></p>
+        <form id="login-form" class="form-box Login"><div class="login-role-tabs" role="group" aria-label="Choose account type"><button class="login-role-tab active" type="button" data-login-role="owner" aria-pressed="true">Shop Owner</button><button class="login-role-tab" type="button" data-login-role="staff" aria-pressed="false">Shop Staff</button><button class="login-role-tab" type="button" data-login-role="freelancer" aria-pressed="false">Freelancer</button><button class="login-role-tab" type="button" data-login-role="customer" aria-pressed="false">Customer</button></div><div id="platform-admin-login-heading" class="platform-admin-login-heading hidden"><p>PLATFORM ADMIN CONTROL CENTRE</p><span>Authorised platform administrators only</span></div><select id="login-account-type" class="hidden" aria-hidden="true" tabindex="-1"><option value="owner">Shop Owner</option><option value="staff">Shop Staff</option><option value="freelancer">Freelancer</option><option value="customer">Customer</option><option value="platform_admin">Platform Admin</option></select><label id="login-identity-label"><span id="login-identity-label-text">Phone number</span><input id="login-phone" name="phone" type="tel" autocomplete="username" inputmode="tel" placeholder="07XX XXX XXX" required></label><label class="aurora-password-field">Password<input id="login-password" name="password" type="password" autocomplete="current-password" required><button class="aurora-eye-toggle" type="button" id="aurora-password-toggle" aria-label="Show password"><svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.7-6.5 10-6.5S22 12 22 12s-3.7 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 6a9.8 9.8 0 0 1 1.4-.1c6.3 0 10 6.1 10 6.1a17 17 0 0 1-3.3 3.9M6.5 7.6A17 17 0 0 0 2 12s3.7 6.5 10 6.5c1.5 0 2.8-.3 4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></label><button class="btn btn-primary full login-submit-compact" type="submit">LOG IN</button><p id="login-error" class="error" role="alert"></p><button id="passkey-login-btn" class="passkey-login-btn hidden" type="button">Use fingerprint / screen lock</button><p id="passkey-login-message" class="passkey-message" role="status"></p></form><div class="login-links"><p class="login-forgot-wrap"><button id="show-password-reset" class="text-btn login-forgot-btn" type="button">Forgot password?</button></p><p id="owner-register-entry" class="muted small" style="text-align:center"><button id="show-register" type="button" class="text-btn">Create account</button></p></div><p id="platform-admin-return" class="platform-admin-return hidden"><a href="/">Return to ordinary AURORA login</a></p>
         <form id="first-password-form" class="hidden">
           <p class="eyebrow">SECURE YOUR SHOP ACCOUNT</p><h3>Create your own password</h3>
           <p class="muted small">Your owner-provided access code is temporary. Choose a private password of at least 10 characters.</p>
@@ -709,6 +737,33 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', checkAURORAMaintenance, { once: true });
   else checkAURORAMaintenance();
   window.setInterval(checkAURORAMaintenance, 60000);
+})();
+</script>
+<script id="aurora-living-glass-init">
+(function(){
+  var body=document.body;
+  var motion=document.getElementById('aurora-motion-toggle');
+  var eye=document.getElementById('aurora-password-toggle');
+  var password=document.getElementById('login-password');
+  var scene=document.querySelector('.aurora-living-scene svg');
+  function setMotion(on){
+    body.classList.toggle('aurora-motion-off',!on);
+    if(motion){motion.textContent=on?'Motion on':'Motion off';motion.setAttribute('aria-pressed',String(on));}
+  }
+  if(motion) motion.addEventListener('click',function(){setMotion(body.classList.contains('aurora-motion-off'));});
+  if(eye&&password) eye.addEventListener('click',function(){
+    var show=password.type==='password';password.type=show?'text':'password';
+    eye.classList.toggle('is-visible',show);
+    eye.setAttribute('aria-label',show?'Hide password':'Show password');password.focus();
+  });
+  if(scene&&window.matchMedia&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    window.addEventListener('pointermove',function(e){
+      if(body.classList.contains('aurora-motion-off'))return;
+      var x=(e.clientX/window.innerWidth-.5)*2,y=(e.clientY/window.innerHeight-.5)*2;
+      scene.style.transform='translate3d('+(-x*5)+'px,'+(-y*4)+'px,0)';
+    },{passive:true});
+    window.addEventListener('pointerleave',function(){scene.style.transform='';});
+  } else {setMotion(false);}
 })();
 </script>
 </body></html>
