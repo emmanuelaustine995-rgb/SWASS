@@ -1340,6 +1340,15 @@
       $('login-form').classList.remove('hidden');
     }
   }
+  $('login-password-toggle')?.addEventListener('click',()=>{
+    const input=$('login-password');
+    const toggle=$('login-password-toggle');
+    if(!input||!toggle)return;
+    const reveal=input.type==='password';
+    input.type=reveal?'text':'password';
+    toggle.setAttribute('aria-label',reveal?'Hide password':'Show password');
+    toggle.setAttribute('aria-pressed',String(reveal));
+  });
   function setAuroraAuthTab(active){
     document.querySelectorAll('.aurora-auth-tabs button').forEach(button=>{
       const selected=button.id===active;
